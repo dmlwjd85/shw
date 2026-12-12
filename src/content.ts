@@ -67,7 +67,33 @@ export const props = [
   "선글라스",
 ];
 export const pets = ["고양이", "토끼", "강아지"];
-export const counts = [2, 8, 32, 16, 32, pets.length, decor.length];
+export const hairNames = [
+  "웨이브 올림머리",
+  "긴 웨이브",
+  "양갈래 컬",
+  "굵은 땋은 머리",
+  "핑크 웨이브",
+  "리본 양갈래",
+  "골드 웨이브",
+  "양갈래 땋은 머리",
+  "초코 단발",
+  "낮은 포니테일",
+  "픽시컷",
+  "허니 중단발",
+  "올림머리",
+  "짧은 양갈래",
+  "긴 생머리",
+  "옆으로 땋은 머리",
+];
+export const counts = [
+  2,
+  hairNames.length,
+  32,
+  16,
+  32,
+  pets.length,
+  decor.length,
+];
 export type Sticker = {
   n: number;
   kind?: "st" | "acc" | "prop" | "pet";
@@ -99,7 +125,8 @@ export const collections = [
 ];
 export function wardrobeIndex(tab: number, pos: number, collection: number) {
   if (tab === 2) return collections[collection].start + pos;
-  if (tab === 3 || tab === 4) return (pos + counts[tab] / 2) % counts[tab];
+  if (tab === 1 || tab === 3 || tab === 4)
+    return (pos + counts[tab] / 2) % counts[tab];
   return pos;
 }
 export function fresh(bg: number) {
@@ -108,7 +135,7 @@ export function fresh(bg: number) {
     bg,
     items: [
       0,
-      [5, 2, 3, 0, 4, 7, 2, 0, 1, 0, 6, 0, 1][bg],
+      [9, 12, 15, 11, 8, 13, 10, 14, 9, 11, 14, 15, 8][bg],
       [22, 26, 27, 25, 23, 30, 24, 29, 9, 4, 11, 5, 20][bg],
       [10, 15, 9, 14, 11, 9, 12, 4, 2, 4, 6, 5, 8][bg],
       [18, 31, 24, 22, 16, 26, 28, 3, 10, 0, 5, 11, 20][bg],

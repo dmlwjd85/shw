@@ -51,7 +51,7 @@ it("가벼운 바람이 멎으면 옷자락도 자연스럽게 멈춘다", () =>
 import { collections, wardrobeIndex, looks } from "./content";
 it("아이돌 코디와 드레스, 신발, 장식에 빠지거나 겹치는 번호가 없다", () => {
   expect(looks).toHaveLength(collections[0].count);
-  for (const tab of [2, 3, 4]) {
+  for (const tab of [1, 2, 3, 4]) {
     const ids = (tab === 2 ? collections : [{ count: counts[tab] }]).flatMap(
       ({ count }, set) =>
         Array.from({ length: count }, (_, i) => wardrobeIndex(tab, i, set)),
@@ -103,7 +103,7 @@ it("헤드셋 4종은 머리 모양에 맞추고 직접 옮긴 소품은 그대�
   unpack(p);
   place(p, "acc", 21, 30, 20);
   for (let a = 0; a < 2; a++)
-    for (let b = 0; b < 8; b++)
+    for (let b = 0; b < counts[1]; b++)
       for (let n = 20; n < 24; n++) {
         p.items[0] = a;
         p.items[1] = b;
@@ -123,4 +123,26 @@ it("소품 여러 개와 동물을 함께 붙여서 저장할 수 있다", () =>
   const page = JSON.parse(JSON.stringify(save([], p)))[0];
   expect(page.stickers).toHaveLength(props.length + 2);
   expect(illustration(page).match(/<image /g)).toHaveLength(props.length + 7);
+});
+it("모든 코디에는 소매 아래에 손 그림 두 장만 있고 손 모양을 덧그리지 않는다", () => {
+  for (let a = 0; a < 2; a++)
+    for (let n = 0; n < counts[2]; n++) {
+      const svg = art([a, 8, n, 8, -1, -1]);
+      const hands = svg.split('<g class="hands">')[1].split("</g>")[0];
+      expect(hands.match(/<image /g)).toHaveLength(2);
+      expect(hands).not.toMatch(/<path|<use/);
+    }
+});
+import { backdrop } from "./doll";
+it("모든 배경의 기본 인형과 기존에 직접 옮긴 귀마개는 저장 후에도 유효하다", () => {
+  for (let bg = 0; bg < places.length; bg++) {
+    const p = fresh(bg);
+    unpack(p);
+    place(p, "acc", 22, 30, 32);
+    const moved = { ...p.stickers.at(-1) };
+    fitHead(p);
+    expect(p.stickers.at(-1)).toEqual(moved);
+    expect(backdrop(bg)).not.toMatch(/NaN|undefined/);
+    expect(illustration(p)).not.toMatch(/NaN|undefined/);
+  }
 });
