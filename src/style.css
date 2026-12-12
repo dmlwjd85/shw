@@ -307,7 +307,7 @@ aside:after {
 .picked {
   outline: 2px dashed #db407b;
   outline-offset: 5px;
-  background: #ffffff55;
+  border-radius: 6px;
 }
 .closet nav {
   width: 100%;
@@ -502,6 +502,10 @@ output:not(:empty) {
     bottom: 14px;
     flex-direction: column;
   }
+  .paper:first-child footer.tools-left {
+    right: auto;
+    left: 10px;
+  }
   .paper:first-child button {
     font-size: 0;
     padding: 4px;
@@ -612,9 +616,9 @@ output:not(:empty) {
   position: absolute;
   inset: 0;
 }
-.sticker img {
-  width: 1em;
-  height: 1em;
+.sticker svg {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   display: block;
   pointer-events: none;
@@ -700,4 +704,10 @@ output:not(:empty) {
   .cover .portrait {
     min-width: 170px;
   }
+}
+.sticker.wearable svg {
+  filter: drop-shadow(0 1px 1px #54203044);
+}
+.sticker:active {
+  cursor: grabbing;
 }

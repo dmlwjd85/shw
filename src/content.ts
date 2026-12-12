@@ -19,7 +19,7 @@ export const groups = [
   [12, 7, 8],
   [9, 10, 11],
 ];
-export const tabs = ["인형", "헤어", "코디", "신발", "장식", "동물", "스티커"];
+export const tabs = ["인형", "헤어", "코디", "신발", "소품", "동물", "스티커"];
 export const decor = [
   "벚꽃",
   "리본",
@@ -52,10 +52,27 @@ export const decor = [
   "트리",
   "편지",
 ];
+export const props = [
+  "진주 가방",
+  "마이크",
+  "카메라",
+  "응원봉",
+  "체인 가방",
+  "버블티",
+  "토끼 인형",
+  "롤러스케이트",
+  "꽃다발",
+  "하늘 가방",
+  "미러볼",
+  "선글라스",
+];
 export const pets = ["고양이", "토끼", "강아지"];
 export const counts = [2, 8, 32, 16, 32, pets.length, decor.length];
 export type Sticker = {
   n: number;
+  kind?: "st" | "acc" | "prop" | "pet";
+  ratio?: number;
+  fitted?: boolean;
   x: number;
   y: number;
   size: number;

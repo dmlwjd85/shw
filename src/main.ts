@@ -41,13 +41,15 @@ import {
   looks,
   decor,
   pets,
+  props,
   fresh,
   save,
   escapeText as esc,
   type Page,
 } from "./content";
 import { animateBook } from "./motion";
-import { art, asset } from "./doll";
+import { place, fitHead, unpack } from "./stickers";
+import { art, stickerGraphic, illustration } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
@@ -85,6 +87,7 @@ let screen: Screen = "home",
   tab = 2,
   offset = 0,
   collection = 0,
+  headwear = false,
   selected = -1,
   index = 0,
   play = 0,
@@ -111,7 +114,17 @@ const bg = (i: number) => `url(./bg${i}.webp)`;
 let motionOn = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let stopMotion = () => {};
 function scene(page: Page, animate = false) {
-  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas" ${animate && motionOn ? "data-live" : ""}>${art(page.items)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)"><img draggable="false" src="${asset("st" + s.n)}" alt="${decor[s.n]}"></span>`).join("")}</div></div>`;
+  const graphic =
+    screen === "edit"
+      ? art(page.items) +
+        page.stickers
+          .map(
+            (s, i) =>
+              `<span data-sticker="${i}" class="sticker ${i === selected ? "picked" : ""} ${s.kind === "acc" ? "wearable" : ""}" style="left:${s.x}%;top:${s.y}%;width:${s.size}cqw;height:${s.size * (s.ratio ?? 1)}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)">${stickerGraphic(s, true)}</span>`,
+          )
+          .join("")
+      : illustration(page);
+  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas" ${animate && motionOn ? "data-live" : ""}>${graphic}</div></div>`;
 }
 function cover() {
   return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
@@ -134,7 +147,12 @@ function themes() {
 const pager = (act: string, idx: number, n: number) =>
   `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}</footer>`;
 function editor() {
-  const total = tab === 2 ? collections[collection].count : counts[tab];
+  const accessories = tab === 4 && !headwear;
+  const total = accessories
+    ? props.length
+    : tab === 2
+      ? collections[collection].count
+      : counts[tab];
   return (
     header(
       home(),
@@ -143,25 +161,30 @@ function editor() {
         btn("redo", "", "redo-2", "square", "다시 실행", !future.length) +
         btn("finish", "완성", "", "primary"),
     ) +
-    `<section class="spread"><div class="paper">${scene(p)}<footer>${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
+    `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected >= 0 && p.stickers[selected].x > 50 ? "tools-left" : ""}">${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : ""}<div class="grid">
+${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections">${btn("kind:0", "가방·소품", "heart", !headwear ? "chosen" : "")}${btn("kind:1", "머리 장식", "music-2", headwear ? "chosen" : "")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
-  const i = wardrobeIndex(tab, offset * 6 + j, collection),
+  const i = accessories
+      ? offset * 6 + j
+      : wardrobeIndex(tab, offset * 6 + j, collection),
     items = [...p.items];
-  items[tab] = i;
+  items[accessories ? 7 : tab] = i;
   return btn(
     "item:" + i,
-    art(items, tab) + (p.items[tab] === i ? icon("check") : ""),
+    art(items, accessories ? 7 : tab) +
+      (tab < 4 && p.items[tab] === i ? icon("check") : ""),
     "",
     "item",
-    tab === 2 && i >= 20
-      ? looks[i - 20]
-      : tab === 6
-        ? decor[i]
-        : tab === 5
-          ? pets[i]
-          : tabs[tab] + " " + (i + 1),
+    accessories
+      ? props[i]
+      : tab === 2 && i >= 20
+        ? looks[i - 20]
+        : tab === 6
+          ? decor[i]
+          : tab === 5
+            ? pets[i]
+            : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
@@ -261,6 +284,10 @@ function snapshot() {
   future = [];
 }
 function showSelection() {
+  if (tab >= 4) {
+    offset = 0;
+    return;
+  }
   if (tab === 2) collection = p.items[2] >= 20 ? 0 : 1;
   const count = tab === 2 ? collections[collection].count : counts[tab];
   const pos = Array.from({ length: count }, (_, i) =>
@@ -270,6 +297,8 @@ function showSelection() {
 }
 function edit(page: Page) {
   p = structuredClone(page);
+  unpack(p);
+  headwear = false;
   tab = 2;
   showSelection();
   past = [];
@@ -300,11 +329,16 @@ function input(label: string, value: string, fn: (s: string) => void) {
   dialog.showModal();
   dialog.querySelector("input")!.select();
 }
-function add(i: number, x = 50, y = 50) {
+function add(i: number, x?: number, y?: number) {
   snapshot();
-  if (tab === 6) {
-    selected = p.stickers.push({ n: i, x, y, size: 15, angle: 0 }) - 1;
-  } else p.items[tab] = tab >= 4 && p.items[tab] === i ? -1 : i;
+  if (tab >= 4) {
+    const kind =
+      tab === 6 ? "st" : tab === 5 ? "pet" : headwear ? "acc" : "prop";
+    selected = place(p, kind, i, x, y);
+  } else {
+    p.items[tab] = i;
+    if (tab < 2) fitHead(p);
+  }
   draft();
   render();
 }
@@ -393,6 +427,11 @@ app.addEventListener("click", async (e) => {
       showSelection();
       selected = -1;
       break;
+    case "kind":
+      headwear = !!i;
+      offset = 0;
+      selected = -1;
+      break;
     case "set":
       collection = i;
       offset = 0;
@@ -448,14 +487,19 @@ app.addEventListener("click", async (e) => {
       break;
     case "shuffle":
       snapshot();
+      p.stickers = p.stickers.filter((s) => !s.fitted);
       p.items = p.items.map((_, j) =>
-        j === 2
-          ? collections[collection].start +
-            random(collections[collection].count)
-          : j === 3 || j === 4
-            ? ((1 - collection) * counts[j]) / 2 + random(counts[j] / 2)
-            : random(counts[j]),
+        j === 5
+          ? -1
+          : j === 2
+            ? collections[collection].start +
+              random(collections[collection].count)
+            : j === 3 || j === 4
+              ? ((1 - collection) * counts[j]) / 2 + random(counts[j] / 2)
+              : random(counts[j]),
       );
+      unpack(p);
+      selected = -1;
       showSelection();
       draft();
       break;
@@ -468,6 +512,7 @@ app.addEventListener("click", async (e) => {
     case "bigger": {
       snapshot();
       const s = p.stickers[selected];
+      s.fitted = false;
       if (act === "remove") {
         p.stickers.splice(selected, 1);
         selected = -1;
@@ -475,7 +520,7 @@ app.addEventListener("click", async (e) => {
       else
         s.size = Math.max(
           6,
-          Math.min(35, s.size + (act === "bigger" ? 3 : -3)),
+          Math.min(58, s.size + (act === "bigger" ? 3 : -3)),
         );
       draft();
       break;
@@ -497,6 +542,8 @@ app.addEventListener("pointerdown", (e) => {
     ((v.clientX - area.left) * 100) / area.width,
     ((v.clientY - area.top) * 100) / area.height,
   ];
+  const [startX, startY] = point(e);
+  const initial = existing ? { ...p.stickers[k] } : null;
   let moving = false;
   target.setPointerCapture(e.pointerId);
   target.onpointermove = (v) => {
@@ -507,8 +554,9 @@ app.addEventListener("pointerdown", (e) => {
     if (existing) {
       const [x, y] = point(v),
         s = p.stickers[k];
-      s.x = Math.max(5, Math.min(95, x));
-      s.y = Math.max(5, Math.min(95, y));
+      s.fitted = false;
+      s.x = Math.max(4, Math.min(96, initial!.x + x - startX));
+      s.y = Math.max(4, Math.min(96, initial!.y + y - startY));
       target.style.left = s.x + "%";
       target.style.top = s.y + "%";
     } else
@@ -527,13 +575,16 @@ app.addEventListener("pointerdown", (e) => {
   target.onpointerup = (v) => {
     target.onpointermove = null;
     if (existing) {
-      selected = k;
+      if (moving) {
+        p.stickers.push(...p.stickers.splice(k, 1));
+      }
+      selected = moving ? p.stickers.length - 1 : k;
       draft();
       render();
     } else if (moving) {
       const [x, y] = point(v);
       if (
-        (tab !== 6 || (x >= 0 && x <= 100)) &&
+        (tab < 4 || (x >= 0 && x <= 100)) &&
         y >= 0 &&
         y <= 100 &&
         v.clientX < area.right + 50
@@ -587,23 +638,13 @@ async function download() {
     "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(
         await embedSprites(
-          art(page.items).replace("<svg ", '<svg width="960" height="1500" '),
+          illustration(page).replace(
+            "<svg ",
+            '<svg width="960" height="1500" ',
+          ),
         ),
       ),
   );
-  for (const s of page.stickers) {
-    ctx.save();
-    ctx.translate(s.x * 9.6, s.y * 15);
-    ctx.rotate((s.angle * Math.PI) / 180);
-    const decal = new Image();
-    decal.src = asset("st" + s.n);
-    await decal.decode();
-    const ratio = (s.size * 9.6) / Math.max(decal.width, decal.height);
-    const width = decal.width * ratio,
-      height = decal.height * ratio;
-    ctx.drawImage(decal, -width / 2, -height / 2, width, height);
-    ctx.restore();
-  }
   const link = document.createElement("a");
   link.download = page.title + ".png";
   link.href = canvas.toDataURL();
