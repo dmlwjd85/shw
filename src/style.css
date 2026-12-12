@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f3efe6;
+  --fg: #1c1915;
+  --muted: #5e574c;
+  --card: #fffdf8;
+  --line: #e3d9c8;
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141311;
+    --fg: #f6f1e8;
+    --muted: #c9c0b3;
+    --card: #221f1b;
+    --line: #3c352c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at top, rgb(255 255 255 / 0.45), transparent 42%),
+    var(--bg);
+  color: var(--fg);
+}
+
+#app {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+.placeholder {
+  width: min(100%, 36rem);
+  margin: 0;
+  padding: clamp(1.5rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2.5rem);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  text-align: center;
+  box-shadow: 0 16px 40px rgb(28 25 21 / 0.06);
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.75rem, 10vw, 4.75rem);
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 2.6vw, 1.2rem);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 720px) {
+  .placeholder {
+    border-radius: 1rem;
+  }
+}
