@@ -28,7 +28,7 @@ it("옷장과 인형에 그림 파일을 사용하고 기존 작품의 소품 �
   const old = [1, 2, 4, 4, 0, 2];
   {
     const drawing = art(old);
-    expect(drawing.match(/<image /g)).toHaveLength(5);
+    expect(drawing.match(/<image /g)).toHaveLength(7);
     expect(drawing).not.toContain("<text");
   }
   for (const tab of [3, 4, 5, 6]) {
@@ -85,4 +85,42 @@ it("옷장에는 인형의 손을 제외한 의상 그림만 표시한다", () =
     expect(svg).not.toContain('class="hands"');
     expect(svg.match(/<image /g)).toHaveLength(1);
   }
+});
+import { place, fitHead, unpack } from "./stickers";
+import { illustration } from "./doll";
+import { props } from "./content";
+it("예전 작품의 장식과 동물을 한 번만 꺼내고 기존 스티커 위치를 유지한다", () => {
+  const p = fresh(9);
+  p.stickers.push({ n: 0, x: 10, y: 30, size: 20, angle: 30 });
+  unpack(p);
+  unpack(p);
+  expect(p.items.slice(4)).toEqual([-1, -1]);
+  expect(p.stickers.map((s) => s.kind)).toEqual([undefined, "acc", "pet"]);
+  expect(illustration(p)).toContain("translate(32 150) rotate(30)");
+});
+it("헤드셋 4종은 머리 모양에 맞추고 직접 옮긴 소품은 그대로 둔다", () => {
+  const p = fresh(12);
+  unpack(p);
+  place(p, "acc", 21, 30, 20);
+  for (let a = 0; a < 2; a++)
+    for (let b = 0; b < 8; b++)
+      for (let n = 20; n < 24; n++) {
+        p.items[0] = a;
+        p.items[1] = b;
+        place(p, "acc", n);
+        fitHead(p);
+        expect(p.stickers).toHaveLength(2);
+        expect(p.stickers[0]).toMatchObject({ x: 30, y: 20, fitted: false });
+        expect(p.stickers[1]).toMatchObject({ n, x: 50, fitted: true });
+        expect(illustration(p)).not.toMatch(/NaN|undefined/);
+      }
+});
+it("소품 여러 개와 동물을 함께 붙여서 저장할 수 있다", () => {
+  const p = fresh(12);
+  unpack(p);
+  props.forEach((_, n) => place(p, "prop", n));
+  place(p, "pet", 2);
+  const page = JSON.parse(JSON.stringify(save([], p)))[0];
+  expect(page.stickers).toHaveLength(props.length + 2);
+  expect(illustration(page).match(/<image /g)).toHaveLength(props.length + 7);
 });

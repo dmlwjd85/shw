@@ -1,3 +1,4 @@
+import type { Page, Sticker } from "./content";
 // A 320 × 500 paper doll. All wardrobe, scene and PNG layers share this coordinate system.
 const sprites = import.meta.glob<string>("./sprites/*.webp", {
   eager: true,
@@ -27,30 +28,18 @@ function materials(id: string, tan: number) {
   return `<defs>
  <linearGradient id="${id}skin"><stop stop-color="${dark}"/><stop offset=".19" stop-color="${mid}"/><stop offset=".64" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
  <linearGradient id="${id}palm" x1="0" y1="1" x2=".62" y2="0"><stop stop-color="${dark}"/><stop offset=".46" stop-color="${mid}"/><stop offset=".8" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
- <linearGradient id="${id}silk"><stop stop-color="#ddaeb3"/><stop offset=".28" stop-color="#ffe6df"/><stop offset=".59" stop-color="#fff8ef"/><stop offset="1" stop-color="#f4c9cb"/></linearGradient>
- <linearGradient id="${id}shadow" x2="0" y2="1"><stop stop-color="#773460" stop-opacity=".51"/><stop offset=".44" stop-color="#f49ea7" stop-opacity=".03"/></linearGradient>
- <pattern id="${id}lace" width="13" height="19" patternUnits="userSpaceOnUse">
- <path d="M0 0L13 19M13 0L0 19" stroke="white" fill="none" stroke-width=".65"/>
- <path d="M6.5 6Q7 9 10 9.5Q7 10 6.5 13Q6 10 3 9.5Q6 9 6.5 6" fill="white"/>
- </pattern></defs>`;
+</defs>`;
 }
-function legs(id: string, stage: boolean) {
-  const paths = [
-    "M121 277 Q121 316 129 354 C127 379 136 408 134 433 L132 451 Q141 459 151 451 C149 420 157 386 155 364 Q158 316 157 277Z",
-    "M164 277 Q158 327 164 360 C163 390 170 416 170 452 L189 452 C183 403 200 395 191 350 L200 277Z",
-  ];
-  return paths
-    .map(
-      (
-        d,
-      ) => `<path d="${d}" fill="url(#${id}silk)" stroke="#bd8084" stroke-width=".8"/>
- <path d="${d}" fill="url(#${id}lace)" opacity="${stage ? 0.18 : 0.96}"/><path d="${d}" fill="url(#${id}shadow)"/>`,
-    )
-    .join("");
-}
-function shoes(n: number) {
-  const h = [61, 61, 68, 61, 61, 61, 61, 61, 58, 62, 62, 68, 55, 79, 93, 55][n];
-  return image("shoe" + n, 123, 485 - h, 74, h);
+// Each illustration includes the whole stance from above the knee through
+// the ankle to the sole. Keep the hips aligned, even on the bent leg.
+function shoes(n: number, hem?: number) {
+  const width = [
+    96, 96, 99, 96, 97, 97, 96, 96, 100, 96, 99, 97, 100, 97, 97, 97,
+  ][n];
+  const legs = image("shoe" + n, 160 - width * 0.62, 270, width, 215);
+  if (!hem) return legs;
+  const id = "hem" + serial++;
+  return `<defs><linearGradient id="${id}shade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#733850" stop-opacity=".37"/><stop offset="1" stop-color="#853852" stop-opacity="0"/></linearGradient><mask id="${id}mask" style="mask-type:alpha"><use href="#${id}legs"/></mask><g id="${id}legs">${legs}</g></defs><use href="#${id}legs"/><rect x="96" y="${hem - 14}" width="108" height="35" fill="url(#${id}shade)" mask="url(#${id}mask)"/>`;
 }
 function opaque(name: string, content: string) {
   // Remap only sprite alpha. Preserve cutouts, bright edges and original RGB.
@@ -61,24 +50,49 @@ function opaque(name: string, content: string) {
       : "0 0 .20 .78 1 1 1 1 1";
   return `<defs><filter id="${filter}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="table" tableValues="${curve}"/></feComponentTransfer></filter></defs><g filter="url(#${filter})">${content}</g>`;
 }
-function accessory(n: number, b: number) {
-  if (n < 0) return "";
-  const name = "acc" + n;
+export function anchor(n: number, b: number, a: number) {
   const y = b === 0 ? 4 : 12;
   let rect = [101, 48, 33, 34];
   if (n === 0 || n === 10) rect = [127, y, 66, 40];
   if (n >= 16 && n < 20) rect = [102, 49, 39, 32];
-  if (n >= 20 && n < 24) rect = [92, 18, 136, 104];
+  if (n >= 20 && n < 24) {
+    const width = [115, 128, 125, 117][n - 20] + [1, 0, 5, -2, 0, -1, 4, 0][b];
+    const top =
+      [17, 26, 30, 22, 26, 25, 27, 26][b] +
+      (a ? [-4, -2, -6, 0, 4, 6, 4, 4][b] : 0) -
+      (n === 22 ? 9 : 0);
+    rect = [160 - width / 2, top, width, 111 - top];
+  }
   if (n >= 24) rect = [101, y, 118, 58];
-  const [left, top, w, h] = rect;
-  const drawn = opaque(
+  const [x, y0, w, h] = rect;
+  return {
+    x: (x + w / 2) / 3.2,
+    y: (y0 + h / 2) / 5,
+    size: w / 3.2,
+    ratio: h / w,
+  };
+}
+function accessory(n: number, b: number, a: number) {
+  if (n < 0) return "";
+  const fit = anchor(n, b, a);
+  return stickerGraphic({ kind: "acc", n, angle: 0, ...fit });
+}
+export function stickerGraphic(s: Sticker, local = false) {
+  const name = (s.kind ?? "st") + s.n;
+  const w = s.size * 3.2,
+    h = w * (s.ratio ?? 1);
+  const item = image(
     name,
-    image(name, left, top, w, h, n >= 20 ? "none" : "xMidYMid meet"),
+    -w / 2,
+    -h / 2,
+    w,
+    h,
+    s.kind === "acc" && s.n >= 20 ? "none" : "xMidYMid meet",
   );
-  if (n < 20 || n >= 24) return drawn;
-  // The ear pads tuck behind the cheeks.
-  const rim = "rim" + serial++;
-  return `<clipPath id="${rim}"><path d="M80 0H240V130H195Q184 96 195 70Q160 45 125 70Q136 96 125 130H80Z"/></clipPath><g clip-path="url(#${rim})">${drawn}</g>`;
+  const drawing = s.kind === "acc" ? opaque(name, item) : item;
+  return local
+    ? `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}" aria-hidden="true">${drawing}</svg>`
+    : `<g transform="translate(${s.x * 3.2} ${s.y * 5}) rotate(${s.angle})">${drawing}</g>`;
 }
 function head(a: number, b: number, e: number) {
   // Anchor each chin just above the neckline, independent of hair length.
@@ -132,7 +146,7 @@ function head(a: number, b: number, e: number) {
   <clipPath id="${crop}back"><rect x="${left ? split : 0}" y="122" width="${left ? 320 - split : split}" height="149"/></clipPath>
   <g id="${crop}art" clip-path="url(#${crop})">${sprite}</g></defs>`;
   const layer = (side: string) =>
-    `<g class="${side === "front" ? "head" : "back-hair"}"><use href="#${crop}art" clip-path="url(#${crop}${side})"/>${side === "front" ? accessory(e, b) : ""}</g>`;
+    `<g class="${side === "front" ? "head" : "back-hair"}"><use href="#${crop}art" clip-path="url(#${crop}${side})"/>${side === "front" ? accessory(e, b, a) : ""}</g>`;
   return { back: shape + layer("back"), front: layer("front") };
 }
 // Coordinates measured on each 200 × 280 garment, from the viewer's left.
@@ -169,24 +183,18 @@ function clothing(n: number) {
   return { dress, x: 160 + (bx - collar) * sx, y: 124 + by * sy };
 }
 
-// Both hands belong to the doll, including the shading inside each cuff.
-// The fingers curl down, with the thumb partly hidden on the far side.
-function hands(id: string, x: number, y: number, tan: number) {
-  const line = tan ? "#843c34" : "#b26b61";
-  return `<g class="hands" stroke="${line}" stroke-width=".7" stroke-linejoin="round" stroke-linecap="round">
+// Wrist positions stay tied to the cuffs at every scale.
+function hands(x: number, y: number, tan: number) {
+  const shade = tan ? "#b57451" : "#f3c5a8";
+  return `<g class="hands">
  <g transform="translate(${x} ${y})">
- <path d="M-4 5 Q7 4 27 13 Q34 26 22 26 Q12 26 -4 5" fill="#582644" stroke="none" opacity=".2"/>
- <path d="M-4 6 Q-2 -1 4 -6 C10 -3 14 -2 18 1 L25 7 Q28 11 29 16 Q29 19 26 18 Q26 23 22 21 Q22 25 18 23 L15 20 Q15 24 12 21 L7 15 Q1 12 -4 6Z" fill="url(#${id}palm)"/>
- <path d="M9 3 Q14 4 18 8 M20 5 L23 8" fill="none" stroke="#fff4e4" opacity=".46" stroke-width="1.35"/>
- <path d="M26 18 L22 10 15 5 M22 21 L18 13 12 8 M15 20 L13 16 9 12" opacity=".79" fill="none"/>
- <path d="M-3 5 Q-1 0 4 -5 L9 -2 Q3 0 1 9Z" fill="${line}" opacity=".3" stroke="none"/>
+ <path d="M-4 5 Q7 4 27 13 Q34 26 22 26 Q12 26 -4 5" fill="#582644" opacity=".2"/>
+ <path d="M-5 6 Q-3 0 4 -6 L12 1 6 12Z" fill="${shade}"/>
+ ${image("hand" + tan * 2, -6, -6, 35, 31)}
  </g>
- <g transform="translate(224 283)">
- <path d="M-6 0 Q0 -3 6 -2 C6 4 11 9 10 15 L8 24 Q7 27 5 27 Q2 32 0 29 Q-4 32 -4 28 L0 21 0 16 L-2 21 Q-5 23 -5 20 L-6 10Z" fill="url(#${id}skin)"/>
- <path d="M2 6 L4 12" stroke="#fff8ee" opacity=".5" stroke-width="1.6"/>
- <path d="M5 27 L7 20 7 14 M0 29 L4 21 4 15 M0 16 L-1 12" opacity=".79" fill="none"/>
- <path d="M-6 0 Q0 -3 6 -2 L7 2 Q1 1 -6 5Z" fill="${line}" opacity=".35" stroke="none"/>
- </g></g>`;
+ <path d="M218 283Q223 280 230 281L229 289 219 290Z" fill="${shade}"/>
+ ${image("hand" + (tan * 2 + 1), 211.5, 281, 21, 34)}
+ </g>`;
 }
 function neckline(id: string, n: number) {
   if (n < 20) return "";
@@ -209,7 +217,7 @@ function neckline(id: string, n: number) {
 function arms(id: string, n: number) {
   const lower = `<g fill="url(#${id}skin)" stroke="#a46453" stroke-width=".65">
  <path d="M${n === 4 ? "136 150 Q107 158" : "125 154 Q99 166"} 91 201 C87 215 119 226 140 237 L148 225 Q119 211 109 204 Q111 186 138 164Z" fill="url(#${id}palm)"/>
- <path d="M${n === 4 ? "183 152 C205 159 220 182" : "187 151 C211 159 220 182"} 223 216 Q229 251 230 282 L218 285 Q209 249 207 219 Q202 185 184 167Z"/>
+ <path d="M${n === 4 ? "183 152 C205 159 220 182" : "187 151 C211 159 220 182"} 223 216 Q229 251 229 282 L219 283 Q209 249 207 219 Q202 185 184 167Z"/>
  <path d="M143 222 L135 236 M217 278 L230 276" stroke="#b78843" stroke-width="3.4"/>
  <path d="M143 222 L135 236 M217 278 L230 276" stroke="#fffaeb" stroke-width="3" stroke-linecap="round" stroke-dasharray=".2 3.3"/>
  </g>`;
@@ -227,8 +235,9 @@ export function art(items: number[], part = -1) {
   }
   if (part === 2)
     return svg(stage ? "65 118 190 242" : "59 118 202 244", dress);
-  if (part >= 3) {
-    const name = ["shoe", "acc", "pet", "st"][part - 3] + items[part];
+  if (part === 3) return svg("91 397 117 95", shoes(d));
+  if (part >= 4) {
+    const name = ["shoe", "acc", "pet", "st", "prop"][part - 3] + items[part];
     const item = image(name, 5, 5, 130, 110, "xMidYMid meet");
     return svg("0 0 140 120", part === 4 ? opaque(name, item) : item);
   }
@@ -240,13 +249,26 @@ export function art(items: number[], part = -1) {
   const short = stage
     ? ""
     : `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${n === 4 ? 167 : 191}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/>${arms(id, n)}<use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
-  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) : short}${hands(id, x, y, a)}</g>`;
+  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) : short}${hands(x, y, a)}</g>`;
   return svg(
     "0 0 320 500",
     materials(id, a) +
-      '<ellipse cx="160" cy="480" rx="55" ry="8" fill="#623365" opacity=".17"/>' +
-      legs(id, stage) +
-      shoes(d) +
+      '<ellipse cx="149" cy="482" rx="53" ry="6" fill="#623365" opacity=".17"/>' +
+      shoes(
+        d,
+        stage ? 124 + (159 * 280) / fittings[n - 20][4] : n === 4 ? 352 : 336,
+      ) +
       `<g class="breathe">${hair.back}${neck}${outfit}${hair.front}</g>${pet}`,
   );
+}
+
+// The finished page and PNG use the very same drawing, including decal order.
+export function illustration(page: Page) {
+  const overlays = page.stickers
+    .map((s) => {
+      const shape = stickerGraphic(s);
+      return s.fitted ? `<g class="fitted">${shape}</g>` : shape;
+    })
+    .join("");
+  return art(page.items).replace("</svg>", overlays + "</svg>");
 }
