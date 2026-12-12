@@ -30,10 +30,10 @@ function illustrate(root: HTMLElement) {
   };
   // Small glints follow the moving fabric rather than drifting across the face.
   const glints = [
-    [110, 285],
+    [125, 285],
     [202, 244],
     [163, 199],
-    [229, 302],
+    [201, 302],
     [131, 227],
   ].map(([x, y]) => {
     const star = document.createElementNS("http://www.w3.org/2000/svg", "path");

@@ -3,6 +3,7 @@ import "./style.css";
 import {
   createIcons,
   House,
+  Music2,
   Pencil,
   BookOpen,
   Plus,
@@ -35,6 +36,9 @@ import {
   groups,
   tabs,
   counts,
+  collections,
+  wardrobeIndex,
+  looks,
   decor,
   pets,
   fresh,
@@ -80,6 +84,7 @@ let screen: Screen = "home",
   group = 0,
   tab = 2,
   offset = 0,
+  collection = 0,
   selected = -1,
   index = 0,
   play = 0,
@@ -109,7 +114,7 @@ function scene(page: Page, animate = false) {
   return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas" ${animate && motionOn ? "data-live" : ""}>${art(page.items)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)"><img draggable="false" src="${asset("st" + s.n)}" alt="${decor[s.n]}"></span>`).join("")}</div></div>`;
 }
 function cover() {
-  return `<section class="cover">${rings}<div class="portrait"></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
+  return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
 ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
@@ -129,6 +134,7 @@ function themes() {
 const pager = (act: string, idx: number, n: number) =>
   `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}</footer>`;
 function editor() {
+  const total = tab === 2 ? collections[collection].count : counts[tab];
   return (
     header(
       home(),
@@ -138,9 +144,10 @@ function editor() {
         btn("finish", "완성", "", "primary"),
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer>${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
-<div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav><div class="grid">
-${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
-  const i = offset * 6 + j,
+<div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
+${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : ""}<div class="grid">
+${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
+  const i = wardrobeIndex(tab, offset * 6 + j, collection),
     items = [...p.items];
   items[tab] = i;
   return btn(
@@ -148,11 +155,17 @@ ${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
     art(items, tab) + (p.items[tab] === i ? icon("check") : ""),
     "",
     "item",
-    tab === 6 ? decor[i] : tab === 5 ? pets[i] : tabs[tab] + " " + (i + 1),
+    tab === 2 && i >= 20
+      ? looks[i - 20]
+      : tab === 6
+        ? decor[i]
+        : tab === 5
+          ? pets[i]
+          : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
-)}</div>${pager("offset", offset, Math.ceil(counts[tab] / 6))}</div></section>`
+)}</div>${pager("offset", offset, Math.ceil(total / 6))}</div></section>`
   );
 }
 function finish() {
@@ -201,6 +214,7 @@ function render() {
   createIcons({
     icons: {
       House,
+      Music2,
       Pencil,
       BookOpen,
       Plus,
@@ -246,10 +260,18 @@ function snapshot() {
   if (past.length > 60) past.shift();
   future = [];
 }
+function showSelection() {
+  if (tab === 2) collection = p.items[2] >= 20 ? 0 : 1;
+  const count = tab === 2 ? collections[collection].count : counts[tab];
+  const pos = Array.from({ length: count }, (_, i) =>
+    wardrobeIndex(tab, i, collection),
+  ).indexOf(p.items[tab]);
+  offset = Math.floor(Math.max(0, pos) / 6);
+}
 function edit(page: Page) {
   p = structuredClone(page);
   tab = 2;
-  offset = 0;
+  showSelection();
   past = [];
   future = [];
   draft();
@@ -335,6 +357,7 @@ app.addEventListener("click", async (e) => {
         }, 4500);
       }
       break;
+    case "stage":
     case "open":
     case "new":
       if (
@@ -350,6 +373,7 @@ app.addEventListener("click", async (e) => {
         if (!persist()) return;
       }
       if (act === "open") return edit(book.pages[i]);
+      if (act === "stage") return edit(fresh(12));
       changing = false;
       return go("themes");
     case "change":
@@ -366,8 +390,12 @@ app.addEventListener("click", async (e) => {
       return choose(random(places.length));
     case "tab":
       tab = i;
-      offset = 0;
+      showSelection();
       selected = -1;
+      break;
+    case "set":
+      collection = i;
+      offset = 0;
       break;
     case "offset":
       offset += i;
@@ -407,18 +435,28 @@ app.addEventListener("click", async (e) => {
     case "undo":
       future.push(p);
       p = past.pop()!;
+      showSelection();
       selected = -1;
       draft();
       break;
     case "redo":
       past.push(p);
       p = future.pop()!;
+      showSelection();
       selected = -1;
       draft();
       break;
     case "shuffle":
       snapshot();
-      p.items = p.items.map((_, j) => random(counts[j]));
+      p.items = p.items.map((_, j) =>
+        j === 2
+          ? collections[collection].start +
+            random(collections[collection].count)
+          : j === 3 || j === 4
+            ? ((1 - collection) * counts[j]) / 2 + random(counts[j] / 2)
+            : random(counts[j]),
+      );
+      showSelection();
       draft();
       break;
     case "done":

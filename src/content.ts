@@ -11,22 +11,15 @@ export const places = [
   "달빛 정원",
   "바닷속 궁전",
   "구름 나라",
+  "아이돌 무대",
 ];
 export const groups = [
   [0, 1, 2, 3],
   [4, 5, 6],
-  [7, 8],
+  [12, 7, 8],
   [9, 10, 11],
 ];
-export const tabs = [
-  "인형",
-  "헤어",
-  "드레스",
-  "구두",
-  "장식",
-  "동물",
-  "스티커",
-];
+export const tabs = ["인형", "헤어", "코디", "신발", "장식", "동물", "스티커"];
 export const decor = [
   "벚꽃",
   "리본",
@@ -60,7 +53,7 @@ export const decor = [
   "편지",
 ];
 export const pets = ["고양이", "토끼", "강아지"];
-export const counts = [2, 8, 20, 8, 16, pets.length, decor.length];
+export const counts = [2, 8, 32, 16, 32, pets.length, decor.length];
 export type Sticker = {
   n: number;
   x: number;
@@ -68,16 +61,40 @@ export type Sticker = {
   size: number;
   angle: number;
 };
+export const looks = [
+  "라일락 바시티",
+  "네이비 프레피",
+  "핑크 발레코어",
+  "데님 온 데님",
+  "체리 스포티",
+  "펄 트위드",
+  "민트 테니스",
+  "버터 니트",
+  "실버 카고",
+  "라벤더 발레",
+  "체크 피크닉",
+  "스카이 마린",
+];
+// IDs 0–19, 0–7 and 0–15 belong to the original wardrobe and saved books.
+export const collections = [
+  { name: "아이돌", start: 20, count: 12 },
+  { name: "드레스", start: 0, count: 20 },
+];
+export function wardrobeIndex(tab: number, pos: number, collection: number) {
+  if (tab === 2) return collections[collection].start + pos;
+  if (tab === 3 || tab === 4) return (pos + counts[tab] / 2) % counts[tab];
+  return pos;
+}
 export function fresh(bg: number) {
   return {
     id: crypto.randomUUID(),
     bg,
     items: [
       0,
-      0,
-      [3, 0, 1, 2, 4, 5, 6, 3, 9, 4, 2, 0][bg],
-      4,
-      0,
+      [5, 2, 3, 0, 4, 7, 2, 0, 1, 0, 6, 0, 1][bg],
+      [22, 26, 27, 25, 23, 30, 24, 29, 9, 4, 11, 5, 20][bg],
+      [10, 15, 9, 14, 11, 9, 12, 4, 2, 4, 6, 5, 8][bg],
+      [18, 31, 24, 22, 16, 26, 28, 3, 10, 0, 5, 11, 20][bg],
       bg === 9 ? 0 : -1,
     ],
     stickers: [] as Sticker[],
