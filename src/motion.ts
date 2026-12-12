@@ -17,7 +17,7 @@ export class Spring {
 
 function illustrate(root: HTMLElement) {
   const svg = root.querySelector<SVGSVGElement>(".doll")!;
-  const head = svg.querySelector<SVGGElement>(".head")!;
+  const hairLayers = svg.querySelectorAll<SVGGElement>(".head,.back-hair");
   const gown = svg.querySelector<SVGGElement>(".gown")!;
   const breathing = svg.querySelector<SVGGElement>(".breathe")!;
   const hair = new Spring(5),
@@ -56,7 +56,9 @@ function illustrate(root: HTMLElement) {
       "transform",
       `translate(0 ${-1.3 * Math.sin(1.45 * t)})`,
     );
-    head.setAttribute("transform", `rotate(${1.1 * sway} 160 120)`);
+    hairLayers.forEach((head) =>
+      head.setAttribute("transform", `rotate(${1.1 * sway} 160 120)`),
+    );
     gown.setAttribute("transform", `rotate(${-0.85 * hem} 160 146)`);
     glints.forEach((star, i) =>
       star.setAttribute(

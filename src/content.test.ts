@@ -61,12 +61,28 @@ it("아이돌 코디와 드레스, 신발, 장식에 빠지거나 겹치는 번�
     );
   }
 });
-it("두 인형의 모든 헤어가 옷 앞에 놓이고 장식에는 불투명도 보정이 적용된다", () => {
+it("두 인형의 뒷머리와 앞머리 사이에 의상과 손을 그리고 장식을 얹는다", () => {
   for (let a = 0; a < counts[0]; a++)
     for (let b = 0; b < counts[1]; b++)
       for (let n = 0; n < counts[2]; n++) {
         const svg = art([a, b, n, n % counts[3], n, -1]);
         expect(svg).not.toMatch(/undefined|NaN/);
-        expect(svg).toMatch(/class="gown".*class="head".*feFuncA/s);
+        expect(svg).toMatch(
+          /class="back-hair".*class="gown".*class="hands".*class="head".*feFuncA/s,
+        );
+        expect(svg.match(/class="hands"/g)).toHaveLength(1);
+        const ids = new Set(
+          Array.from(svg.matchAll(/ id="([^"]+)"/g), (m) => m[1]),
+        );
+        for (const [, ref] of svg.matchAll(/(?:href="#|url\(#)([a-zA-Z0-9]+)/g))
+          expect(ids.has(ref)).toBe(true);
       }
+});
+
+it("옷장에는 인형의 손을 제외한 의상 그림만 표시한다", () => {
+  for (let n = 0; n < counts[2]; n++) {
+    const svg = art([1, 3, n, 0, -1, -1], 2);
+    expect(svg).not.toContain('class="hands"');
+    expect(svg.match(/<image /g)).toHaveLength(1);
+  }
 });
