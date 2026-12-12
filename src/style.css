@@ -688,3 +688,12 @@ output:not(:empty) {
   position: absolute;
   inset: 0;
 }
+.sticker img {
+  width: 1em;
+  height: 1em;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white)
+    drop-shadow(0 2px 2px #46274738);
+}

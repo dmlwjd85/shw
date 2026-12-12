@@ -22,3 +22,19 @@ it("모든 배경과 포즈를 렌더링한다", () => {
 });
 it("이름은 텍스트로만 표시한다", () =>
   expect(escapeText('<"&')).toBe("&lt;&quot;&amp;"));
+it("옷장과 포즈에 그림 파일을 사용하고 기존 작품의 소품 번호를 유지한다", () => {
+  const old = [1, 2, 4, 4, 0, 2];
+  for (let pose = -1; pose < 5; pose++) {
+    const drawing = art(old, pose);
+    expect(drawing.match(/<image /g)).toHaveLength(5);
+    expect(drawing).not.toContain("<text");
+  }
+  for (const tab of [3, 4, 5, 6]) {
+    for (let index = 0; index < counts[tab]; index++) {
+      const items = [...old];
+      items[tab] = index;
+      expect(art(items, -1, tab)).toContain("<image href=");
+    }
+  }
+  expect(old).toEqual([1, 2, 4, 4, 0, 2]);
+});
