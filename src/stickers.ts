@@ -1,7 +1,22 @@
-import type { Page, Sticker } from "./content";
+import { isHat, type Page, type Sticker } from "./content";
 import { anchor } from "./doll";
 
+// Slot 4 stores the worn hat, while slot 1 remembers the uncovered hair.
+// A loose sticker elsewhere on the page is still a movable decoration.
+function onHead(s: Sticker) {
+  return (
+    s.kind === "acc" && (s.fitted || (Math.abs(s.x - 50) < 17 && s.y < 22))
+  );
+}
+export function wearHat(page: Page, n: number) {
+  page.items[4] = n;
+  page.stickers = page.stickers.filter((s) => !onHead(s));
+}
 export function fitHead(page: Page) {
+  // Older versions stored worn hats as adjustable stickers.
+  const worn = page.stickers.findLast((s) => isHat(s.n) && onHead(s));
+  if (worn) wearHat(page, worn.n);
+  else if (isHat(page.items[4])) wearHat(page, page.items[4]);
   const [a, b] = page.items;
   for (const s of page.stickers)
     if (s.kind === "acc" && s.fitted) Object.assign(s, anchor(s.n, b, a));
@@ -25,6 +40,10 @@ export function place(
     angle: 0,
   };
   if (kind === "acc") {
+    if (isHat(n)) {
+      wearHat(page, n);
+      return -1;
+    }
     Object.assign(s, anchor(n, b, a));
     s.fitted = !dropped;
     // Exchange a fitted hat or headset without disturbing hand-placed pieces.
@@ -43,13 +62,26 @@ export function place(
     s.x = x;
     s.y = y;
   }
-  return page.stickers.push(s) - 1;
+  page.stickers.push(s);
+  return settleSticker(page);
+}
+// After a drag, the last sticker is the one just brought to the front.
+export function settleSticker(page: Page) {
+  const s = page.stickers.at(-1);
+  if (s && onHead(s)) {
+    if (isHat(s.n)) {
+      wearHat(page, s.n);
+      return -1;
+    }
+    if (isHat(page.items[4])) page.items[4] = -1;
+  }
+  return page.stickers.length - 1;
 }
 // Earlier books stored one head decoration and pet in fixed slots.
 export function unpack(page: Page) {
   for (const slot of [4, 5]) {
     const n = page.items[slot];
-    if (n < 0) continue;
+    if (n < 0 || (slot === 4 && isHat(n))) continue;
     place(page, slot === 4 ? "acc" : "pet", n);
     page.items[slot] = -1;
   }

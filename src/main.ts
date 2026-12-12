@@ -40,6 +40,10 @@ import {
   wardrobeIndex,
   looks,
   hairNames,
+  firstHat,
+  hatNames,
+  isHat,
+  headDecor,
   decor,
   pets,
   props,
@@ -49,7 +53,7 @@ import {
   type Page,
 } from "./content";
 import { animateBook } from "./motion";
-import { place, fitHead, unpack } from "./stickers";
+import { place, fitHead, unpack, settleSticker } from "./stickers";
 import { art, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
@@ -90,7 +94,7 @@ let screen: Screen = "home",
   tab = 2,
   offset = 0,
   collection = 0,
-  headwear = false,
+  accessoryTab = 0,
   selected = -1,
   index = 0,
   play = 0,
@@ -148,15 +152,25 @@ function themes() {
     `<nav>${["계절", "장소", "특별한 날", "판타지"].map((s, i) => btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon"][i], i === group ? "primary" : "")).join("")}</nav><section class="landscapes">${groups[group].map((i) => btn("place:" + i, `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`)).join("")}</section>`
   );
 }
-const pager = (act: string, idx: number, n: number) =>
-  `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}</footer>`;
+const pager = (act: string, idx: number, n: number, extra = "") =>
+  `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}${extra}</footer>`;
 function editor() {
-  const accessories = tab === 4 && !headwear;
+  const accessories = tab === 4 && accessoryTab === 0;
+  const hats = tab === 4 && accessoryTab === 2;
+  const wearingHat = isHat(p.items[4]);
+  const removeHat =
+    wearingHat && (tab === 1 || tab === 4)
+      ? btn("unhat", "모자 벗기", "", "unhat")
+      : "";
   const total = accessories
     ? props.length
-    : tab === 2
-      ? collections[collection].count
-      : counts[tab];
+    : tab === 4
+      ? hats
+        ? hatNames.length
+        : headDecor.length
+      : tab === 2
+        ? collections[collection].count
+        : counts[tab];
   return (
     header(
       home(),
@@ -167,34 +181,44 @@ function editor() {
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected >= 0 && p.stickers[selected].x > 50 ? "tools-left" : ""}">${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections">${btn("kind:0", "가방·소품", "heart", !headwear ? "chosen" : "")}${btn("kind:1", "머리 장식", "music-2", headwear ? "chosen" : "")}</div>` : ""}<div class="grid">
+${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${["가방·소품", "머리 장식", "모자 세트"].map((label, k) => btn("kind:" + k, label, "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
-  const i = accessories
-      ? offset * 6 + j
-      : wardrobeIndex(tab, offset * 6 + j, collection),
+  const pos = offset * 6 + j;
+  const i =
+      tab !== 4
+        ? wardrobeIndex(tab, pos, collection)
+        : accessories
+          ? pos
+          : hats
+            ? firstHat + pos
+            : headDecor[pos],
     items = [...p.items];
   items[accessories ? 7 : tab] = i;
   return btn(
     "item:" + i,
     art(items, accessories ? 7 : tab) +
-      (tab < 4 && p.items[tab] === i ? icon("check") : ""),
+      ((tab < 4 || hats) && !(tab === 1 && wearingHat) && p.items[tab] === i
+        ? icon("check")
+        : ""),
     "",
     "item",
     accessories
       ? props[i]
-      : tab === 1
-        ? hairNames[i]
-        : tab === 2 && i >= 20
-          ? looks[i - 20]
-          : tab === 6
-            ? decor[i]
-            : tab === 5
-              ? pets[i]
-              : tabs[tab] + " " + (i + 1),
+      : hats
+        ? hatNames[i - firstHat]
+        : tab === 1
+          ? hairNames[i]
+          : tab === 2 && i >= 20
+            ? looks[i - 20]
+            : tab === 6
+              ? decor[i]
+              : tab === 5
+                ? pets[i]
+                : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
-)}</div>${pager("offset", offset, Math.ceil(total / 6))}</div></section>`
+)}</div>${pager("offset", offset, Math.ceil(total / 6), removeHat)}</div></section>`
   );
 }
 function finish() {
@@ -291,7 +315,10 @@ function snapshot() {
 }
 function showSelection() {
   if (tab >= 4) {
-    offset = 0;
+    offset =
+      tab === 4 && accessoryTab === 2 && isHat(p.items[4])
+        ? Math.floor((p.items[4] - firstHat) / 6)
+        : 0;
     return;
   }
   if (tab === 2) collection = p.items[2] >= 20 ? 0 : 1;
@@ -304,7 +331,7 @@ function showSelection() {
 function edit(page: Page) {
   p = structuredClone(page);
   unpack(p);
-  headwear = false;
+  accessoryTab = 0;
   tab = 2;
   showSelection();
   past = [];
@@ -339,9 +366,10 @@ function add(i: number, x?: number, y?: number) {
   snapshot();
   if (tab >= 4) {
     const kind =
-      tab === 6 ? "st" : tab === 5 ? "pet" : headwear ? "acc" : "prop";
+      tab === 6 ? "st" : tab === 5 ? "pet" : accessoryTab ? "acc" : "prop";
     selected = place(p, kind, i, x, y);
   } else {
+    if (tab === 1 && isHat(p.items[4])) p.items[4] = -1;
     p.items[tab] = i;
     if (tab < 2) fitHead(p);
   }
@@ -456,9 +484,16 @@ app.addEventListener("click", async (e) => {
       showSelection();
       selected = -1;
       break;
+    case "unhat":
+      snapshot();
+      p.items[4] = -1;
+      selected = -1;
+      draft();
+      break;
     case "kind":
-      headwear = !!i;
-      offset = 0;
+      tab = 4;
+      accessoryTab = i;
+      showSelection();
       selected = -1;
       break;
     case "set":
@@ -607,7 +642,7 @@ app.addEventListener("pointerdown", (e) => {
       if (moving) {
         p.stickers.push(...p.stickers.splice(k, 1));
       }
-      selected = moving ? p.stickers.length - 1 : k;
+      selected = moving ? settleSticker(p) : k;
       draft();
       render();
     } else if (moving) {
