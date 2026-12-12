@@ -21,15 +21,6 @@ function image(
   return `<image href="${asset(name)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}"/>`;
 }
 let serial = 0;
-function materials(id: string, tan: number) {
-  const [dark, mid, light] = tan
-    ? ["#9e503b", "#ce8256", "#f5b785"]
-    : ["#dc8d85", "#ffcbb6", "#fff1dd"];
-  return `<defs>
- <linearGradient id="${id}skin"><stop stop-color="${dark}"/><stop offset=".19" stop-color="${mid}"/><stop offset=".64" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
- <linearGradient id="${id}palm" x1="0" y1="1" x2=".62" y2="0"><stop stop-color="${dark}"/><stop offset=".46" stop-color="${mid}"/><stop offset=".8" stop-color="${light}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
-</defs>`;
-}
 // Each illustration includes the whole stance from above the knee through
 // the ankle to the sole. Keep the hips aligned, even on the bent leg.
 function shoes(n: number, hem?: number) {
@@ -134,15 +125,18 @@ function everydayHead(a: number, b: number, e: number) {
   ][b - 8];
   const ref = "cut" + serial++;
   const sprite = image((a ? "k" : "h") + b, x, y, w, h);
+  // Taper the straight fringe over the collar. Keep its full width out of the back layer.
   const forward =
-    b === 9 || b === 14
-      ? "M172 122H240V215H172Z"
-      : b === 15
-        ? "M80 122H146V215H80Z"
-        : "";
+    b === 14
+      ? "M172 122H204Q203 132 196 135L198 132Q193 137 186 138L188 136Q182 138 176 135L177 136Q172 132 172 122Z"
+      : b === 9
+        ? "M172 122H240V215H172Z"
+        : b === 15
+          ? "M80 122H146V215H80Z"
+          : "";
   const defs = `<defs><g id="${ref}">${sprite}</g>
  <clipPath id="${ref}front"><path d="M70 0H250V122H70Z ${forward}"/></clipPath>
- <clipPath id="${ref}back"><path clip-rule="evenodd" d="M70 121H250V220H70Z ${forward}"/></clipPath></defs>`;
+ <clipPath id="${ref}back"><path clip-rule="evenodd" d="M70 122H250V220H70Z ${b === 14 ? "M172 122H205V215H172Z" : forward}"/></clipPath></defs>`;
   return {
     back:
       defs +
@@ -262,14 +256,25 @@ function neckline(id: string, n: number) {
   ][n - 20];
   return `<path d="${edge}Z" fill="url(#${id}throat)" />`;
 }
-function arms(id: string, n: number) {
-  const lower = `<g fill="url(#${id}skin)" stroke="#a46453" stroke-width=".65">
- <path d="M${n === 4 ? "136 150 Q107 158" : "125 154 Q99 166"} 91 201 C87 215 119 226 140 237 L148 225 Q119 211 109 204 Q111 186 138 164Z" fill="url(#${id}palm)"/>
- <path d="M${n === 4 ? "183 152 C205 159 220 182" : "187 151 C211 159 220 182"} 223 216 Q229 251 229 282 L219 283 Q209 249 207 219 Q202 185 184 167Z"/>
- <path d="M143 222 L135 236 M217 278 L230 276" stroke="#b78843" stroke-width="3.4"/>
- <path d="M143 222 L135 236 M217 278 L230 276" stroke="#fffaeb" stroke-width="3" stroke-linecap="round" stroke-dasharray=".2 3.3"/>
- </g>`;
-  return lower;
+// Each short-sleeve arm includes its own bracelet, wrist and fingertips.
+// Only bring the sleeves forward, leaving the hands on top of the skirt.
+function shortSleeves(id: string, n: number, tan: number, dress: string) {
+  const ball = n === 4;
+  const bent = image(
+    "arm" + tan * 2,
+    ball ? 103 : 86,
+    ball ? 146 : 148,
+    ball ? 76 : 84,
+    ball ? 112 : 110,
+  );
+  const hanging = image(
+    "arm" + (tan * 2 + 1),
+    ball ? 182 : 191,
+    ball ? 147 : 149,
+    ball ? 49 : 46,
+    ball ? 169 : 167,
+  );
+  return `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/><g class="hands">${bent}${hanging}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
 }
 // Reflected light by scene, applied to the portrait and fitted pieces.
 // Use the same SVG filter for animation, the editor and the exported PNG.
@@ -329,12 +334,8 @@ export function art(items: number[], part = -1, bg?: number, overlays = "") {
  <path d="M149 109Q151 133 132 146L160 162L188 146Q169 133 171 109Z" fill="url(#${id}throat)"/>`;
   const pet = p < 0 ? "" : image("pet" + p, 10, 380, 93, 102, "xMidYMax meet");
   const hair = head(a, b, e);
-  const short = stage
-    ? ""
-    : `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${n === 4 ? 167 : 191}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/>${arms(id, n)}<use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
-  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) : short}${hands(x, y, a)}</g>`;
+  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) + hands(x, y, a) : shortSleeves(id, n, a, dress)}</g>`;
   const figure =
-    materials(id, a) +
     `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
       <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>` +
     shoes(

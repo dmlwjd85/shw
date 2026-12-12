@@ -148,6 +148,8 @@ section {
   min-height: 0;
   display: flex;
   position: relative;
+}
+section:not(.spread) {
   animation: turn 0.32s ease-out;
   transform-origin: left;
 }
