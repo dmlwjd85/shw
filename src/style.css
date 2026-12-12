@@ -717,3 +717,12 @@ output:not(:empty) {
 .canvas > .doll {
   filter: none;
 }
+.collections.accessories button {
+  padding-inline: clamp(8px, 3vw, 18px);
+  white-space: nowrap;
+}
+.closet .unhat {
+  font-size: 14px;
+  padding-inline: 10px;
+  color: var(--pink);
+}

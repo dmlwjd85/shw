@@ -1,5 +1,16 @@
 import { expect, it } from "vitest";
-import { fresh, save, groups, places, counts, escapeText } from "./content";
+import {
+  fresh,
+  save,
+  groups,
+  places,
+  counts,
+  escapeText,
+  isHat,
+  hatNames,
+  headDecor,
+  firstHat,
+} from "./content";
 import { art, asset } from "./doll";
 it("새 페이지는 추가하고 편집은 원래 자리를 유지한다", () => {
   const a = fresh(0),
@@ -67,9 +78,12 @@ it("두 인형의 뒷머리와 앞머리 사이에 의상과 손을 그리고 �
       for (let n = 0; n < counts[2]; n++) {
         const svg = art([a, b, n, n % counts[3], n, -1]);
         expect(svg).not.toMatch(/undefined|NaN/);
-        expect(svg).toMatch(
-          /class="back-hair".*class="gown".*class="hands".*class="head".*feFuncA/s,
-        );
+        expect(svg).toMatch(/class="gown".*class="hands".*class="head"/s);
+        if (!isHat(n))
+          expect(svg).toMatch(
+            /class="back-hair".*class="gown".*class="head".*feFuncA/s,
+          );
+        else expect(svg).not.toContain('class="back-hair"');
         expect(svg.match(/class="hands"/g)).toHaveLength(1);
         const ids = new Set(
           Array.from(svg.matchAll(/ id="([^"]+)"/g), (m) => m[1]),
@@ -132,9 +146,9 @@ it("모든 코디에는 소매 아래에 손 그림 두 장만 있고 손 모양
       expect(hands.match(/<image /g)).toHaveLength(2);
       expect(hands).not.toMatch(/<path|<use/);
       // A short sleeve needs the complete arm. A jacket already covers the wrist.
-      const part = n < 20 ? "arm" : "hand";
+      expect(svg.includes("cuffs")).toBe(n >= 20);
       for (const side of [0, 1]) {
-        expect(hands).toContain(asset(part + (2 * a + side)));
+        expect(hands).toContain(asset("arm" + (2 * a + side)));
       }
     }
 });
@@ -150,4 +164,60 @@ it("모든 배경의 기본 인형과 기존에 직접 옮긴 귀마개는 저�
     expect(backdrop(bg)).not.toMatch(/NaN|undefined/);
     expect(illustration(p)).not.toMatch(/NaN|undefined/);
   }
+});
+it("모자 세트와 머리 장식은 중복 없이 소품 번호를 유지한다", () => {
+  const ids = headDecor.concat(hatNames.map((_, i) => firstHat + i));
+  expect(ids.sort((a, b) => a - b)).toEqual(
+    Array.from({ length: counts[4] }, (_, i) => i),
+  );
+});
+it("모자를 입으면 기존 헤어와 헤드셋이 가려지고 벗으면 원래 헤어가 돌아온다", () => {
+  for (let a = 0; a < counts[0]; a++)
+    for (let b = 0; b < counts[1]; b++)
+      for (let i = 0; i < hatNames.length; i++) {
+        const p = fresh(12);
+        p.items[0] = a;
+        p.items[1] = b;
+        unpack(p);
+        place(p, "prop", 1, 5, 7);
+        place(p, "acc", 24 + ((i + 1) % 8));
+        const n = firstHat + i;
+        expect(place(p, "acc", n, 48, 10)).toBe(-1);
+        expect(p.stickers.map((s) => s.kind)).toEqual(["prop"]);
+        const saved = JSON.parse(JSON.stringify(p));
+        fitHead(saved);
+        unpack(saved);
+        const svg = illustration(saved);
+        const set = asset((i < 4 ? "beret" : "cap") + (4 * a + (i % 4)));
+        expect(svg).toContain(set);
+        expect(art(saved.items, 4)).toContain(set);
+        expect(svg).not.toContain(asset("acc" + n));
+        const hair = asset((a ? "k" : "h") + b);
+        expect(svg).not.toContain(hair);
+        expect(svg.match(/class="head"/g)).toHaveLength(1);
+        saved.items[4] = -1;
+        expect(illustration(saved)).toContain(hair);
+      }
+});
+it("예전 작품의 착용 모자를 세트로 바꾸고 배경에 놓은 스티커는 보존한다", () => {
+  const p = fresh(1);
+  const legacy = {
+    kind: "acc" as const,
+    n: 24,
+    size: 38,
+    angle: 0,
+    x: 50,
+    y: 8,
+  };
+  const loose = { ...legacy, x: 83, y: 73, fitted: false };
+  p.items[4] = -1;
+  p.stickers = [loose, { ...legacy, fitted: true }];
+  fitHead(p);
+  fitHead(p);
+  unpack(p);
+  expect(p.items[4]).toBe(24);
+  expect(p.stickers).toEqual([loose]);
+  place(p, "acc", 22);
+  expect(p.items[4]).toBe(-1);
+  expect(p.stickers.at(-1)).toMatchObject({ n: 22, fitted: true });
 });

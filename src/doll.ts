@@ -1,4 +1,4 @@
-import type { Page, Sticker } from "./content";
+import { firstHat, isHat, type Page, type Sticker } from "./content";
 // A 320 × 500 paper doll. All wardrobe, scene and PNG layers share this coordinate system.
 const sprites = import.meta.glob<string>("./sprites/*.webp", {
   eager: true,
@@ -144,7 +144,25 @@ function everydayHead(a: number, b: number, e: number) {
     front: `<g class="head"><use href="#${ref}" clip-path="url(#${ref}front)"/>${accessory(e, b, a)}</g>`,
   };
 }
+// The entire hat, hair and portrait are painted together. Register the chin
+// at y=118 and let the whole portrait tilt as one piece, including the brim.
+function hatHead(a: number, n: number) {
+  const index = n - firstHat;
+  const [x, y, w, h] = [
+    [107, 9, 98, 112],
+    [109, 9, 97, 117],
+    [109, 10, 99, 125],
+    [108, 10, 99, 113],
+    [109, 11, 99, 110],
+    [111, 10, 98, 119],
+    [114, 11, 93, 122],
+    [113, 12, 92, 132],
+  ][index];
+  const name = (index < 4 ? "beret" : "cap") + ((index % 4) + a * 4);
+  return { back: "", front: `<g class="head">${image(name, x, y, w, h)}</g>` };
+}
 function head(a: number, b: number, e: number) {
+  if (isHat(e)) return hatHead(a, e);
   if (b >= 8) return everydayHead(a, b, e);
   // Anchor each chin just above the neckline, independent of hair length.
   const [x, y, w, h] = [
@@ -234,9 +252,12 @@ function clothing(n: number) {
   return { dress, x: 160 + (bx - collar) * sx, y: 124 + by * sy };
 }
 
-// Wrist positions stay tied to the cuffs at every scale.
-function hands(x: number, y: number, tan: number) {
-  return `<g class="hands">${image("hand" + tan * 2, x - 4.2, y - 4.5, 34, 30)}${image("hand" + (tan * 2 + 1), 211.5, 281.5, 21, 34)}</g>`;
+// Use the very same hands as the short sleeves. The cuffs cover the
+// forearms and bracelets, so only the portion past each wrist is visible.
+function hands(id: string, x: number, y: number, tan: number) {
+  const bent = image("arm" + tan * 2, x - 46, y - 79, 70, 98);
+  const hanging = image("arm" + (tan * 2 + 1), 196, 199, 40, 107);
+  return `<clipPath id="${id}cuffs"><path d="M${x - 7} ${y + 6} q3 -9 12 -13 h27 v36 h-39Z M203 282Q223 280 242 282V320H203Z"/></clipPath><g class="hands"><g clip-path="url(#${id}cuffs)">${bent}${hanging}</g></g>`;
 }
 function neckline(id: string, n: number) {
   if (n < 20) return "";
@@ -262,19 +283,19 @@ function shortSleeves(id: string, n: number, tan: number, dress: string) {
   const ball = n === 4;
   const bent = image(
     "arm" + tan * 2,
-    ball ? 103 : 86,
+    ball ? 100 : 88,
     ball ? 146 : 148,
-    ball ? 76 : 84,
-    ball ? 112 : 110,
+    ball ? 73 : 82,
+    ball ? 108 : 106,
   );
   const hanging = image(
     "arm" + (tan * 2 + 1),
-    ball ? 182 : 191,
-    ball ? 147 : 149,
-    ball ? 49 : 46,
-    ball ? 169 : 167,
+    188,
+    ball ? 151 : 149,
+    48,
+    ball ? 160 : 162,
   );
-  return `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/><g class="hands">${bent}${hanging}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
+  return `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/><g class="hands">${bent}${ball ? `<g transform="matrix(1 0 .085 1 -26 0)">${hanging}</g>` : hanging}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
 }
 // Reflected light by scene, applied to the portrait and fitted pieces.
 // Use the same SVG filter for animation, the editor and the exported PNG.
@@ -324,6 +345,7 @@ export function art(items: number[], part = -1, bg?: number, overlays = "") {
   if (part === 2)
     return svg(stage ? "65 118 190 242" : "59 118 202 244", dress);
   if (part === 3) return svg("91 397 117 95", shoes(d));
+  if (part === 4 && isHat(e)) return svg("83 0 154 151", hatHead(a, e).front);
   if (part >= 4) {
     const name = ["shoe", "acc", "pet", "st", "prop"][part - 3] + items[part];
     const item = image(name, 5, 5, 130, 110, "xMidYMid meet");
@@ -334,7 +356,7 @@ export function art(items: number[], part = -1, bg?: number, overlays = "") {
  <path d="M149 109Q151 133 132 146L160 162L188 146Q169 133 171 109Z" fill="url(#${id}throat)"/>`;
   const pet = p < 0 ? "" : image("pet" + p, 10, 380, 93, 102, "xMidYMax meet");
   const hair = head(a, b, e);
-  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) + hands(x, y, a) : shortSleeves(id, n, a, dress)}</g>`;
+  const outfit = `<g class="gown">${stage ? dress + neckline(id, n) + hands(id, x, y, a) : shortSleeves(id, n, a, dress)}</g>`;
   const figure =
     `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
       <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>` +

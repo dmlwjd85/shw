@@ -85,6 +85,20 @@ export const hairNames = [
   "긴 생머리",
   "옆으로 땋은 머리",
 ];
+// Hat IDs stay in the original accessory range so saved books remain compatible.
+export const hatNames = [
+  "네이비 베레모와 단발",
+  "리본 베레모와 양갈래",
+  "체크 베레모와 옆 땋기",
+  "별 베레모와 웨이브",
+  "나비 캡과 단발",
+  "데님 캡과 양갈래",
+  "체인 캡과 생머리",
+  "민트 캡과 옆 땋기",
+];
+export const firstHat = 24;
+export const isHat = (n: number) =>
+  n >= firstHat && n < firstHat + hatNames.length;
 export const counts = [
   2,
   hairNames.length,
@@ -129,6 +143,9 @@ export function wardrobeIndex(tab: number, pos: number, collection: number) {
     return (pos + counts[tab] / 2) % counts[tab];
   return pos;
 }
+export const headDecor = Array.from({ length: counts[4] }, (_, i) =>
+  wardrobeIndex(4, i, 0),
+).filter((n) => !isHat(n));
 export function fresh(bg: number) {
   return {
     id: crypto.randomUUID(),
