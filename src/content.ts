@@ -27,7 +27,6 @@ export const tabs = [
   "동물",
   "스티커",
 ];
-export const poses = ["안녕", "하트", "브이", "춤추기", "공주 인사"];
 export const decor = [
   "벚꽃",
   "리본",
@@ -82,7 +81,7 @@ export function fresh(bg: number) {
       bg === 9 ? 0 : -1,
     ],
     stickers: [] as Sticker[],
-    pose: 0,
+
     title: places[bg],
   };
 }

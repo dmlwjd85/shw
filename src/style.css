@@ -363,10 +363,7 @@ aside:after {
   width: 100%;
   max-width: min(52%, 52dvh);
 }
-.stage nav {
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
+
 .gallery {
   gap: 16px;
 }
@@ -414,65 +411,6 @@ output:not(:empty) {
   width: max-content;
   max-width: 90vw;
   pointer-events: none;
-}
-.wave {
-  animation: wave 0.65s infinite alternate;
-}
-@keyframes wave {
-  from {
-    transform: rotate(-18deg);
-  }
-  to {
-    transform: rotate(19deg);
-  }
-}
-.pose1 .body,
-.pose2 .head,
-.pose3 .body,
-.pose4 .body {
-  transform-origin: 160px 470px;
-  animation: dance 1s infinite alternate ease-in-out;
-}
-.pose1 .body {
-  animation-name: love;
-}
-.pose2 .head {
-  transform-origin: 160px 165px;
-  animation-name: tilt;
-}
-.pose4 .body {
-  animation-name: bow;
-}
-@keyframes love {
-  to {
-    transform: translateY(-8px);
-  }
-}
-@keyframes tilt {
-  to {
-    transform: rotate(11deg);
-  }
-}
-@keyframes dance {
-  from {
-    transform: rotate(-5deg);
-  }
-  to {
-    transform: rotate(5deg) translateY(-9px);
-  }
-}
-@keyframes bow {
-  to {
-    transform: scaleY(0.93);
-  }
-}
-.pose4 .head {
-  animation: nod 1s infinite alternate;
-}
-@keyframes nod {
-  to {
-    transform: translateY(10px) rotate(3deg);
-  }
 }
 @media (max-width: 930px) {
   .paper {
@@ -606,15 +544,7 @@ output:not(:empty) {
   .stage h2 {
     display: none;
   }
-  .stage nav {
-    grid-column: span 2;
-    margin: 0;
-  }
-  .stage nav button {
-    font-size: 14px;
-    padding: 4px;
-    flex: 1;
-  }
+
   .stage article > button {
     font-size: 15px;
     min-height: 44px;
@@ -648,14 +578,8 @@ output:not(:empty) {
     animation: none !important;
   }
 }
-.stage nav button {
-  white-space: nowrap;
-}
+
 @media (max-width: 420px) {
-  .stage nav button {
-    font-size: 13px;
-    padding: 2px;
-  }
 }
 @media (max-height: 570px) and (orientation: landscape) {
   main {
@@ -696,4 +620,13 @@ output:not(:empty) {
   pointer-events: none;
   filter: drop-shadow(1px 1px 0 white) drop-shadow(-1px -1px 0 white)
     drop-shadow(0 2px 2px #46274738);
+}
+[data-live] {
+  cursor: pointer;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .stage article button[data-act="next"] {
+    grid-column: 1/-1;
+    max-width: 100%;
+  }
 }

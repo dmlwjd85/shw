@@ -35,7 +35,6 @@ import {
   groups,
   tabs,
   counts,
-  poses,
   decor,
   pets,
   fresh,
@@ -43,6 +42,7 @@ import {
   escapeText as esc,
   type Page,
 } from "./content";
+import { animateBook } from "./motion";
 import { art, asset } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
@@ -103,8 +103,10 @@ const header = (left: string, name: string, right: string) =>
 const random = (n: number) => Math.floor(Math.random() * n);
 const rings = "<aside></aside>";
 const bg = (i: number) => `url(./bg${i}.webp)`;
+let motionOn = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+let stopMotion = () => {};
 function scene(page: Page, animate = false) {
-  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas">${art(page.items, animate ? page.pose : -1)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)"><img draggable="false" src="${asset("st" + s.n)}" alt="${decor[s.n]}"></span>`).join("")}</div></div>`;
+  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas" ${animate && motionOn ? "data-live" : ""}>${art(page.items)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)"><img draggable="false" src="${asset("st" + s.n)}" alt="${decor[s.n]}"></span>`).join("")}</div></div>`;
 }
 function cover() {
   return `<section class="cover">${rings}<div class="portrait"></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
@@ -143,7 +145,7 @@ ${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
   items[tab] = i;
   return btn(
     "item:" + i,
-    art(items, -1, tab) + (p.items[tab] === i ? icon("check") : ""),
+    art(items, tab) + (p.items[tab] === i ? icon("check") : ""),
     "",
     "item",
     tab === 6 ? decor[i] : tab === 5 ? pets[i] : tabs[tab] + " " + (i + 1),
@@ -156,7 +158,8 @@ ${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
 function finish() {
   return (
     header(btn("edit", "다시 꾸미기", "arrow-left"), title(), home()) +
-    `<section class="stage">${scene(p, true)}<article><h2>포즈를 골라 봐!</h2><nav>${poses.map((t, i) => btn("pose:" + i, t, "", p.pose === i ? "primary" : "")).join("")}</nav>
+    `<section class="stage">${scene(p, true)}<article><h2>나만의 한 장이 완성됐어요!</h2>
+${btn("motion", motionOn ? "움직임 멈추기" : "살짝 움직이기", motionOn ? "pause" : "play", "soft")}
 ${btn("rename", esc(p.title), "pencil", "link")}${btn("png", "사진 내려받기", "camera")}${btn("save", "작품집에 저장", "save")}${btn("next", "저장하고 다음 장", "chevron-right", "primary")}</article></section>`
   );
 }
@@ -189,10 +192,12 @@ function album() {
   );
 }
 function render() {
+  stopMotion();
   app.className = screen + " theme" + book.cover;
   app.innerHTML = { home: cover, themes, edit: editor, finish, album }[
     screen
   ]();
+  stopMotion = animateBook(app);
   createIcons({
     icons: {
       House,
@@ -377,9 +382,8 @@ app.addEventListener("click", async (e) => {
       return go("finish");
     case "edit":
       return go("edit");
-    case "pose":
-      p.pose = i;
-      draft();
+    case "motion":
+      motionOn = !motionOn;
       break;
     case "png":
       try {
@@ -545,10 +549,7 @@ async function download() {
     "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(
         await embedSprites(
-          art(page.items, page.pose).replace(
-            "<svg ",
-            '<svg width="960" height="1500" ',
-          ),
+          art(page.items).replace("<svg ", '<svg width="960" height="1500" '),
         ),
       ),
   );
