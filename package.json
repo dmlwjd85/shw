@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node stamp.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },
@@ -13,5 +13,9 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/jua": "^5.3.1",
+    "lucide": "^1.91.0"
   }
 }

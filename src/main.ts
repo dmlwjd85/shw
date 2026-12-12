@@ -1,10 +1,570 @@
-import './style.css';
-import { comingSoonMessage, renderPlaceholder, siteTitle } from './content.ts';
-
-const app = document.querySelector<HTMLElement>('#app');
-if (!app) {
-  throw new Error('앱 루트를 찾을 수 없습니다.');
+import "@fontsource/jua/korean.css";
+import "./style.css";
+import {
+  createIcons,
+  House,
+  Pencil,
+  BookOpen,
+  Plus,
+  Download,
+  RefreshCw,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Undo2,
+  Redo2,
+  Dices,
+  Check,
+  Palette,
+  Play,
+  Pause,
+  Trash2,
+  RotateCw,
+  Minus,
+  Camera,
+  Heart,
+  Flower2,
+  MapPin,
+  Gift,
+  Moon,
+  Save,
+  Image as Photo,
+} from "lucide";
+import {
+  places,
+  groups,
+  tabs,
+  counts,
+  poses,
+  decor,
+  pets,
+  fresh,
+  save,
+  escapeText as esc,
+  type Page,
+} from "./content";
+import { art } from "./doll";
+import { install, update, installed } from "./pwa";
+const app = document.querySelector<HTMLElement>("#app")!,
+  dialog = document.querySelector("dialog")!,
+  out = document.querySelector("output")!;
+let timer = 0;
+function toast(msg: string) {
+  out.textContent = msg;
+  clearTimeout(timer);
+  timer = window.setTimeout(() => (out.textContent = ""), 4000);
 }
-
-document.title = siteTitle;
-app.innerHTML = renderPlaceholder(siteTitle, comingSoonMessage);
+const key = "shw.book.1";
+let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
+  name: "별빛 옷장",
+  cover: 0,
+  pages: [],
+};
+try {
+  book = JSON.parse(localStorage.getItem(key) || "null") || book;
+} catch {
+  toast("저장 공간을 확인해 주세요.");
+}
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify(book));
+    return true;
+  } catch {
+    toast("저장하지 못했어요. 기기 저장 공간을 확인해 주세요.");
+    return false;
+  }
+}
+type Screen = "home" | "themes" | "edit" | "finish" | "album";
+let screen: Screen = "home",
+  p = book.draft || fresh(9),
+  group = 0,
+  tab = 2,
+  offset = 0,
+  selected = -1,
+  index = 0,
+  play = 0,
+  changing = false;
+let past: Page[] = [],
+  future: Page[] = [];
+const icon = (s: string) => `<i data-lucide="${s}"></i>`;
+const btn = (
+  act: string,
+  label: string,
+  ic = "",
+  c = "",
+  title = "",
+  disabled = false,
+) =>
+  `<button data-act="${act}" class="${c}" ${title ? 'aria-label="' + title + '" title="' + title + '"' : ""} ${disabled ? "disabled" : ""}>${ic ? icon(ic) : ""}${label}</button>`;
+const home = () => btn("home", "", "house", "square", "홈");
+const title = () => esc(book.name);
+const header = (left: string, name: string, right: string) =>
+  `<header><div>${left}</div><h1>${name}</h1><div>${right}</div></header>`;
+const random = (n: number) => Math.floor(Math.random() * n);
+const rings = "<aside></aside>";
+const bg = (i: number) => `url(./bg${i}.webp)`;
+function scene(page: Page, animate = false) {
+  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas">${art(page.items, animate ? page.pose : -1)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)">${decor[s.n]}</span>`).join("")}</div></div>`;
+}
+function cover() {
+  return `<section class="cover">${rings}<div class="portrait"></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
+${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
+${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
+${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
+${btn("cover", "표지 꾸미기", "palette", "soft")}
+<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer></article></section>`;
+}
+function themes() {
+  return (
+    header(
+      btn(changing ? "edit" : "home", "", "arrow-left", "square", "돌아가기"),
+      "어디로 갈까?",
+      btn("surprise", "랜덤", "dices"),
+    ) +
+    `<nav>${["계절", "장소", "특별한 날", "판타지"].map((s, i) => btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon"][i], i === group ? "primary" : "")).join("")}</nav><section class="landscapes">${groups[group].map((i) => btn("place:" + i, `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`)).join("")}</section>`
+  );
+}
+const pager = (act: string, idx: number, n: number) =>
+  `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}</footer>`;
+function editor() {
+  return (
+    header(
+      home(),
+      title(),
+      btn("undo", "", "undo-2", "square", "실행 취소", !past.length) +
+        btn("redo", "", "redo-2", "square", "다시 실행", !future.length) +
+        btn("finish", "완성", "", "primary"),
+    ) +
+    `<section class="spread"><div class="paper">${scene(p)}<footer>${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
+<div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav><div class="grid">
+${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
+  const i = offset * 6 + j,
+    items = [...p.items];
+  items[tab] = i;
+  return btn(
+    "item:" + i,
+    (tab === 6 ? decor[i] : tab === 5 ? pets[i] : art(items, -1, tab)) +
+      (p.items[tab] === i ? icon("check") : ""),
+    "",
+    "item",
+    tabs[tab] + " " + (i + 1),
+  );
+}).join(
+  "",
+)}</div>${pager("offset", offset, Math.ceil(counts[tab] / 6))}</div></section>`
+  );
+}
+function finish() {
+  return (
+    header(btn("edit", "다시 꾸미기", "arrow-left"), title(), home()) +
+    `<section class="stage">${scene(p, true)}<article><h2>포즈를 골라 봐!</h2><nav>${poses.map((t, i) => btn("pose:" + i, ["👋", "🫶", "✌️", "💃", "👑"][i] + " " + t, "", p.pose === i ? "primary" : "")).join("")}</nav>
+${btn("rename", esc(p.title), "pencil", "link")}${btn("png", "사진 내려받기", "camera")}${btn("save", "작품집에 저장", "save")}${btn("next", "저장하고 다음 장", "chevron-right", "primary")}</article></section>`
+  );
+}
+function album() {
+  return (
+    header(
+      home(),
+      "내 작품집",
+      btn(
+        "play",
+        play ? "멈춤" : "자동 감상",
+        play ? "pause" : "play",
+        "",
+        "",
+        book.pages.length < 2,
+      ),
+    ) +
+    (book.pages.length
+      ? `<section class="gallery">${book.pages
+          .slice(play ? index : index * 2, play ? index + 1 : index * 2 + 2)
+          .map(
+            (page, i) =>
+              `<article><h2>${(play ? index : index * 2) + i + 1}. ${esc(page.title)}</h2>${scene(page, true)}${btn("open:" + ((play ? index : index * 2) + i), "다시 꾸미기", "pencil")}</article>`,
+          )
+          .join(
+            "",
+          )}</section>${pager("index", index, play ? book.pages.length : Math.ceil(book.pages.length / 2))}`
+      : '<h2 class="empty">첫 작품을 만들어 볼까요?</h2>') +
+    btn("new", "새 페이지", "plus", "primary")
+  );
+}
+function render() {
+  app.className = screen + " theme" + book.cover;
+  app.innerHTML = { home: cover, themes, edit: editor, finish, album }[
+    screen
+  ]();
+  createIcons({
+    icons: {
+      House,
+      Pencil,
+      BookOpen,
+      Plus,
+      Download,
+      RefreshCw,
+      ArrowLeft,
+      ChevronLeft,
+      ChevronRight,
+      Undo2,
+      Redo2,
+      Dices,
+      Check,
+      Palette,
+      Play,
+      Pause,
+      Trash2,
+      RotateCw,
+      Minus,
+      Camera,
+      Heart,
+      Flower2,
+      MapPin,
+      Gift,
+      Moon,
+      Save,
+      Image: Photo,
+    },
+  });
+}
+function go(to: Screen) {
+  clearInterval(play);
+  play = 0;
+  screen = to;
+  selected = -1;
+  render();
+}
+function draft() {
+  book.draft = p;
+  persist();
+}
+function snapshot() {
+  past.push(structuredClone(p));
+  if (past.length > 60) past.shift();
+  future = [];
+}
+function edit(page: Page) {
+  p = structuredClone(page);
+  tab = 2;
+  offset = 0;
+  past = [];
+  future = [];
+  draft();
+  go("edit");
+}
+function choose(i: number) {
+  if (changing) {
+    snapshot();
+    p.bg = i;
+    draft();
+    go("edit");
+  } else edit(fresh(i));
+}
+function input(label: string, value: string, fn: (s: string) => void) {
+  dialog.innerHTML = `<form><h2>${label}</h2><input aria-label="${label}" maxlength="14" required value="${esc(value)}"><footer><button type="button">취소</button><button class="primary">확인</button></footer></form>`;
+  dialog.querySelector("button")!.onclick = () => dialog.close();
+  dialog.querySelector("form")!.onsubmit = (e) => {
+    e.preventDefault();
+    const t = dialog.querySelector("input")!.value.trim();
+    if (t) {
+      fn(t);
+      dialog.close();
+      render();
+    }
+  };
+  dialog.showModal();
+  dialog.querySelector("input")!.select();
+}
+function add(i: number, x = 50, y = 50) {
+  snapshot();
+  if (tab === 6) {
+    selected = p.stickers.push({ n: i, x, y, size: 15, angle: 0 }) - 1;
+  } else p.items[tab] = tab >= 4 && p.items[tab] === i ? -1 : i;
+  draft();
+  render();
+}
+app.addEventListener("click", async (e) => {
+  const b = (e.target as Element).closest("button");
+  if (!b || b.disabled) return;
+  const [act, num] = b.dataset.act!.split(":"),
+    i = Number(num);
+  switch (act) {
+    case "home":
+      return go("home");
+    case "name":
+      return input("옷장 이름", book.name, (t) => {
+        book.name = t;
+        persist();
+      });
+    case "rename":
+      return input("작품 이름", p.title, (t) => {
+        p.title = t;
+        draft();
+      });
+    case "cover":
+      book.cover = (book.cover + 1) % 3;
+      persist();
+      break;
+    case "install":
+    case "update":
+      b.disabled = true;
+      try {
+        toast(act === "install" ? await install() : await update());
+      } catch {
+        toast("연결을 확인하고 다시 시도해 주세요.");
+      } finally {
+        b.disabled = false;
+      }
+      return;
+    case "album":
+      index = 0;
+      return go("album");
+    case "play":
+      if (play) {
+        clearInterval(play);
+        play = 0;
+        index = Math.floor(index / 2);
+      } else {
+        index *= 2;
+        play = window.setInterval(() => {
+          index = (index + 1) % book.pages.length;
+          render();
+        }, 4500);
+      }
+      break;
+    case "open":
+    case "new":
+      if (
+        book.draft &&
+        !confirm(
+          "이어서 꾸미던 작품을 임시 저장해 둘까요? 취소하면 현재 화면에 머물러요.",
+        )
+      )
+        return;
+      if (book.draft) {
+        book.pages = save(book.pages, book.draft);
+        delete book.draft;
+        if (!persist()) return;
+      }
+      if (act === "open") return edit(book.pages[i]);
+      changing = false;
+      return go("themes");
+    case "change":
+      changing = true;
+      return go("themes");
+    case "resume":
+      return edit(book.draft!);
+    case "group":
+      group = i;
+      break;
+    case "place":
+      return choose(i);
+    case "surprise":
+      return choose(random(places.length));
+    case "tab":
+      tab = i;
+      offset = 0;
+      selected = -1;
+      break;
+    case "offset":
+      offset += i;
+      break;
+    case "index":
+      index += i;
+      break;
+    case "item":
+      return add(i);
+    case "finish":
+      draft();
+      return go("finish");
+    case "edit":
+      return go("edit");
+    case "pose":
+      p.pose = i;
+      draft();
+      break;
+    case "png":
+      try {
+        await download();
+      } catch {
+        toast("사진을 만들 수 없어요. 다시 시도해 주세요.");
+      }
+      return;
+    case "save":
+    case "next":
+      book.pages = save(book.pages, structuredClone(p));
+      delete book.draft;
+      if (!persist()) {
+        book.draft = p;
+        return;
+      }
+      index = Math.floor(book.pages.findIndex((q) => q.id === p.id) / 2);
+      changing = false;
+      toast("작품집에 저장했어요!");
+      return go(act === "next" ? "themes" : "album");
+    case "undo":
+      future.push(p);
+      p = past.pop()!;
+      selected = -1;
+      draft();
+      break;
+    case "redo":
+      past.push(p);
+      p = future.pop()!;
+      selected = -1;
+      draft();
+      break;
+    case "shuffle":
+      snapshot();
+      p.items = p.items.map((_, j) => random(counts[j]));
+      draft();
+      break;
+    case "done":
+      selected = -1;
+      break;
+    case "remove":
+    case "rotate":
+    case "smaller":
+    case "bigger": {
+      snapshot();
+      const s = p.stickers[selected];
+      if (act === "remove") {
+        p.stickers.splice(selected, 1);
+        selected = -1;
+      } else if (act === "rotate") s.angle += 30;
+      else
+        s.size = Math.max(
+          6,
+          Math.min(35, s.size + (act === "bigger" ? 3 : -3)),
+        );
+      draft();
+      break;
+    }
+  }
+  render();
+});
+render();
+app.addEventListener("pointerdown", (e) => {
+  if (screen !== "edit" || !e.isPrimary) return;
+  const target = (e.target as Element).closest<HTMLElement>(".item,.sticker");
+  if (!target) return;
+  const area = app.querySelector(".canvas")!.getBoundingClientRect();
+  const existing = target.dataset.sticker !== undefined;
+  const k = Number(
+    existing ? target.dataset.sticker : target.dataset.act!.split(":")[1],
+  );
+  const point = (v: PointerEvent) => [
+    ((v.clientX - area.left) * 100) / area.width,
+    ((v.clientY - area.top) * 100) / area.height,
+  ];
+  let moving = false;
+  target.setPointerCapture(e.pointerId);
+  target.onpointermove = (v) => {
+    if (!moving && Math.hypot(v.clientX - e.clientX, v.clientY - e.clientY) < 6)
+      return;
+    if (!moving && existing) snapshot();
+    moving = true;
+    if (existing) {
+      const [x, y] = point(v),
+        s = p.stickers[k];
+      s.x = Math.max(5, Math.min(95, x));
+      s.y = Math.max(5, Math.min(95, y));
+      target.style.left = s.x + "%";
+      target.style.top = s.y + "%";
+    } else
+      target.style.transform =
+        "translate(" +
+        (v.clientX - e.clientX) +
+        "px," +
+        (v.clientY - e.clientY) +
+        "px)";
+    target.style.zIndex = "10";
+  };
+  target.onpointercancel = () => {
+    draft();
+    render();
+  };
+  target.onpointerup = (v) => {
+    target.onpointermove = null;
+    if (existing) {
+      selected = k;
+      draft();
+      render();
+    } else if (moving) {
+      const [x, y] = point(v);
+      if (
+        (tab !== 6 || (x >= 0 && x <= 100)) &&
+        y >= 0 &&
+        y <= 100 &&
+        v.clientX < area.right + 50
+      )
+        add(k, Math.max(5, Math.min(95, x)), Math.max(5, Math.min(95, y)));
+      else render();
+    }
+  };
+});
+async function embedSprites(svg: string) {
+  const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+  await Promise.all(
+    Array.from(doc.querySelectorAll("image")).map(async (node) => {
+      const response = await fetch(node.getAttribute("href")!);
+      if (!response.ok) throw new Error("Sprite unavailable");
+      const reader = new FileReader();
+      const data = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = reject;
+        response
+          .blob()
+          .then((blob) => reader.readAsDataURL(blob))
+          .catch(reject);
+      });
+      node.setAttribute("href", data);
+    }),
+  );
+  return new XMLSerializer().serializeToString(doc.documentElement);
+}
+async function download() {
+  const canvas = document.createElement("canvas"),
+    ctx = canvas.getContext("2d")!;
+  canvas.width = 960;
+  canvas.height = 1500;
+  const page = structuredClone(p);
+  async function draw(url: string) {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.max(960 / img.width, 1500 / img.height);
+    ctx.drawImage(
+      img,
+      (960 - img.width * scale) / 2,
+      (1500 - img.height * scale) / 2,
+      img.width * scale,
+      img.height * scale,
+    );
+  }
+  await draw("./bg" + page.bg + ".webp");
+  await draw(
+    "data:image/svg+xml;charset=utf-8," +
+      encodeURIComponent(
+        await embedSprites(
+          art(page.items, page.pose).replace(
+            "<svg ",
+            '<svg width="960" height="1500" ',
+          ),
+        ),
+      ),
+  );
+  for (const s of page.stickers) {
+    ctx.save();
+    ctx.translate(s.x * 9.6, s.y * 15);
+    ctx.rotate((s.angle * Math.PI) / 180);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = s.size * 9.6 + "px sans-serif";
+    ctx.fillText(decor[s.n], 0, 0);
+    ctx.restore();
+  }
+  const link = document.createElement("a");
+  link.download = page.title + ".png";
+  link.href = canvas.toDataURL();
+  link.click();
+}

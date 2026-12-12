@@ -1,0 +1,13 @@
+{
+  "name": "별빛 옷장 · 인형 스티커북",
+  "short_name": "별빛 옷장",
+  "display": "standalone",
+  "scope": "./",
+  "start_url": "./",
+  "background_color": "#fff7f1",
+  "theme_color": "#fff7f1",
+  "icons": [
+    { "src": "icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

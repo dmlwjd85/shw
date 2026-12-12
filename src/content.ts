@@ -1,16 +1,93 @@
-export const siteTitle = 'shw';
-
-export const comingSoonMessage =
-  '아직 준비 중입니다. 무엇을 만들지는 정해지지 않았고, 이 화면은 그 자리를 잠시 대신합니다.';
-
-export function renderPlaceholder(title: string, message: string): string {
-  return `<main class="placeholder"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p></main>`;
+export const places = [
+  "봄 소풍",
+  "여름 바다",
+  "가을 캠핑",
+  "겨울 마을",
+  "나의 방",
+  "디저트 카페",
+  "놀이공원",
+  "생일 파티",
+  "크리스마스",
+  "달빛 정원",
+  "바닷속 궁전",
+  "구름 나라",
+];
+export const groups = [
+  [0, 1, 2, 3],
+  [4, 5, 6],
+  [7, 8],
+  [9, 10, 11],
+];
+export const tabs = [
+  "인형",
+  "헤어",
+  "드레스",
+  "구두",
+  "장식",
+  "동물",
+  "스티커",
+];
+export const poses = ["안녕", "하트", "브이", "춤추기", "공주 인사"];
+export const decor = [
+  "🌸",
+  "🎀",
+  "⭐",
+  "🦋",
+  "🍓",
+  "🌈",
+  "💕",
+  "🍒",
+  "🌷",
+  "🌼",
+  "🌙",
+  "🎂",
+  "🎈",
+  "🪄",
+  "🍭",
+  "🧁",
+  "🍉",
+  "🍬",
+  "🫧",
+  "🎁",
+  "🎵",
+  "💎",
+  "🦄",
+  "☁️",
+  "🍄",
+  "🐚",
+  "❄️",
+  "🍁",
+  "🎄",
+  "💌",
+];
+export const pets = ["🐱", "🐰", "🐶"];
+export const counts = [2, 8, 20, 8, 15, pets.length, decor.length];
+export type Sticker = {
+  n: number;
+  x: number;
+  y: number;
+  size: number;
+  angle: number;
+};
+export function fresh(bg: number) {
+  return {
+    id: crypto.randomUUID(),
+    bg,
+    items: [0, 0, [3, 0, 1, 2, 4, 5, 6, 3, 9, 4, 2, 0][bg], 4, 0, -1],
+    stickers: [] as Sticker[],
+    pose: 0,
+    title: places[bg],
+  };
 }
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+export type Page = ReturnType<typeof fresh>;
+export function save(pages: Page[], page: Page) {
+  return pages.some((p) => p.id === page.id)
+    ? pages.map((p) => (p.id === page.id ? page : p))
+    : [...pages, page];
+}
+export function escapeText(t: string) {
+  return t
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll('"', "&quot;");
 }
