@@ -43,7 +43,7 @@ import {
   escapeText as esc,
   type Page,
 } from "./content";
-import { art } from "./doll";
+import { art, asset } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
@@ -104,7 +104,7 @@ const random = (n: number) => Math.floor(Math.random() * n);
 const rings = "<aside></aside>";
 const bg = (i: number) => `url(./bg${i}.webp)`;
 function scene(page: Page, animate = false) {
-  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas">${art(page.items, animate ? page.pose : -1)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)">${decor[s.n]}</span>`).join("")}</div></div>`;
+  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas">${art(page.items, animate ? page.pose : -1)}${page.stickers.map((s, i) => `<span data-sticker="${i}" class="sticker ${screen === "edit" && i === selected ? "picked" : ""}" style="left:${s.x}%;top:${s.y}%;font-size:${s.size}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)"><img draggable="false" src="${asset("st" + s.n)}" alt="${decor[s.n]}"></span>`).join("")}</div></div>`;
 }
 function cover() {
   return `<section class="cover">${rings}<div class="portrait"></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
@@ -143,11 +143,10 @@ ${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
   items[tab] = i;
   return btn(
     "item:" + i,
-    (tab === 6 ? decor[i] : tab === 5 ? pets[i] : art(items, -1, tab)) +
-      (p.items[tab] === i ? icon("check") : ""),
+    art(items, -1, tab) + (p.items[tab] === i ? icon("check") : ""),
     "",
     "item",
-    tabs[tab] + " " + (i + 1),
+    tab === 6 ? decor[i] : tab === 5 ? pets[i] : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
@@ -157,7 +156,7 @@ ${Array.from({ length: Math.min(6, counts[tab] - offset * 6) }, (_, j) => {
 function finish() {
   return (
     header(btn("edit", "다시 꾸미기", "arrow-left"), title(), home()) +
-    `<section class="stage">${scene(p, true)}<article><h2>포즈를 골라 봐!</h2><nav>${poses.map((t, i) => btn("pose:" + i, ["👋", "🫶", "✌️", "💃", "👑"][i] + " " + t, "", p.pose === i ? "primary" : "")).join("")}</nav>
+    `<section class="stage">${scene(p, true)}<article><h2>포즈를 골라 봐!</h2><nav>${poses.map((t, i) => btn("pose:" + i, t, "", p.pose === i ? "primary" : "")).join("")}</nav>
 ${btn("rename", esc(p.title), "pencil", "link")}${btn("png", "사진 내려받기", "camera")}${btn("save", "작품집에 저장", "save")}${btn("next", "저장하고 다음 장", "chevron-right", "primary")}</article></section>`
   );
 }
@@ -557,10 +556,13 @@ async function download() {
     ctx.save();
     ctx.translate(s.x * 9.6, s.y * 15);
     ctx.rotate((s.angle * Math.PI) / 180);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = s.size * 9.6 + "px sans-serif";
-    ctx.fillText(decor[s.n], 0, 0);
+    const decal = new Image();
+    decal.src = asset("st" + s.n);
+    await decal.decode();
+    const ratio = (s.size * 9.6) / Math.max(decal.width, decal.height);
+    const width = decal.width * ratio,
+      height = decal.height * ratio;
+    ctx.drawImage(decal, -width / 2, -height / 2, width, height);
     ctx.restore();
   }
   const link = document.createElement("a");
