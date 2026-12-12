@@ -1,13 +1,24 @@
-import { describe, expect, it } from 'vitest';
-import { comingSoonMessage, renderPlaceholder, siteTitle } from './content.ts';
-
-describe('placeholder', () => {
-  it('제목 shw와 준비 중 안내를 보여 준다', () => {
-    const html = renderPlaceholder(siteTitle, comingSoonMessage);
-
-    expect(siteTitle).toBe('shw');
-    expect(comingSoonMessage).toContain('준비 중');
-    expect(html).toContain('<h1>shw</h1>');
-    expect(html).toContain('아직 준비 중입니다.');
-  });
+import { expect, it } from "vitest";
+import { fresh, save, groups, places, counts, escapeText } from "./content";
+import { art } from "./doll";
+it("새 페이지는 추가하고 편집은 원래 자리를 유지한다", () => {
+  const a = fresh(0),
+    b = fresh(5);
+  const pages = save(save([], a), b);
+  expect(save(pages, { ...a, pose: 3 })).toEqual([{ ...a, pose: 3 }, b]);
+  expect(a.pose).toBe(0);
 });
+it("모든 배경과 포즈를 렌더링한다", () => {
+  expect(groups.flat()).toEqual(places.map((_, i) => i));
+  for (const bg of groups.flat())
+    for (let pose = 0; pose < 5; pose++)
+      expect(art(fresh(bg).items, pose)).not.toMatch(/undefined|="NaN/);
+  for (let j = 0; j < 5; j++)
+    for (let k = 0; k < counts[j]; k++) {
+      const p = fresh(0);
+      p.items[j] = k;
+      expect(art(p.items, -1, j)).not.toMatch(/undefined|="NaN/);
+    }
+});
+it("이름은 텍스트로만 표시한다", () =>
+  expect(escapeText('<"&')).toBe("&lt;&quot;&amp;"));

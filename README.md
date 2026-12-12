@@ -1,46 +1,23 @@
-# shw
+# 별빛 옷장
 
-[https://dmlwjd85.github.io/shw/](https://dmlwjd85.github.io/shw/)
+[게임 열기](https://dmlwjd85.github.io/shw/)
 
-Vite와 TypeScript로 만든 정적 사이트입니다. 첫 화면은 제목 `shw`와 준비 중 안내만 보여 줍니다. 앞으로 무엇을 만들지는 아직 정해지지 않았습니다.
+표지에서 연필로 옷장 이름을 정하고 배경을 선택합니다. 옷을 누르거나 인형에 끌어 입히고 스티커를 이동합니다. 완성 후 포즈를 고르고 작품집에 저장하거나 PNG로 내려받을 수 있습니다.
 
-GitHub Pages 프로젝트 사이트로 배포하므로 자산 경로는 `/shw/`를 기준으로 합니다.
+작품과 임시 저장본은 현재 브라우저의 로컬 저장소에 남습니다. 기기 간 동기화는 지원하지 않습니다. 사이트 데이터를 지우기 전에 필요한 이미지를 내려받으세요.
+
+홈 화면의 앱으로 설치 버튼은 지원되는 브라우저에서 설치 창을 엽니다. iOS에서는 Safari 공유 메뉴의 홈 화면에 추가를 이용합니다. 업데이트 버튼은 새 서비스 워커를 확인하고 적용 전 동의를 받습니다.
 
 ## 개발
 
-Node.js 22가 필요합니다.
+Node.js 22 환경에서 다음 명령을 사용합니다.
 
-```bash
-npm install
+```sh
+npm ci
 npm run dev
-```
-
-개발 서버 주소는 [http://localhost:5173/shw/](http://localhost:5173/shw/)입니다. `vite.config.ts`의 `base`가 `/shw/`라서 루트 경로가 아닙니다.
-
-## 테스트
-
-```bash
 npm test
-```
-
-Vitest가 `src/**/*.test.ts`를 한 번 실행하고 끝납니다.
-
-## 빌드
-
-```bash
 npm run build
 npm run preview
 ```
 
-미리보기는 [http://localhost:4173/shw/](http://localhost:4173/shw/)입니다. `dist/index.html`의 스크립트와 스타일 주소는 `/shw/`로 시작합니다.
-
-## 배포
-
-Pages 소스는 이미 GitHub Actions(`build_type=workflow`)입니다.
-
-1. 작업은 브랜치에서 하고 풀 리퀘스트를 엽니다.
-2. CI 워크플로가 풀 리퀘스트와 push에서 `npm test`와 `npm run build`를 실행합니다.
-3. `main`에 머지되면 배포 워크플로가 다시 테스트·빌드한 뒤 `actions/deploy-pages`로 GitHub Pages에 올립니다.
-4. 배포 주소는 [https://dmlwjd85.github.io/shw/](https://dmlwjd85.github.io/shw/)입니다.
-
-배포 워크플로는 `pages: write`, `id-token: write` 권한과 `pages` concurrency 그룹을 사용합니다. 진행 중인 배포는 취소하지 않습니다.
+개발 경로는 /shw/입니다. 빌드 후 stamp.mjs가 정적 파일의 해시와 캐시 목록을 dist/sw.js에 넣습니다. 작업 브랜치에서 PR을 만들고 CI 통과 후 main에 머지하면 GitHub Actions가 GitHub Pages로 배포합니다.
