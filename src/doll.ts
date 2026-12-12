@@ -73,31 +73,17 @@ function bracelet(x: number, y: number, angle: number) {
  <path d="M-6 0Q0 3 6 0" fill="none" stroke-width="2"/>
  <circle cx="-5" cy="0" r="1.6"/><circle cx="-2" cy="1" r="1.7"/><circle cx="1" cy="1" r="2.1" fill="#dc9cc9"/><circle cx="4" cy="0" r="1.6"/></g>`;
 }
-// Each hand has its own silhouette. The wrist is the origin of the waving motion.
-function arm(pose: number) {
-  if (pose === 0 || pose === 2) {
-    const hand =
-      pose === 0
-        ? "M-5 3 Q-10 -4 -10 -10 L-14 -19 Q-14 -22 -12 -21 L-7 -14 L-9 -26 Q-8 -30 -6 -27 L-3 -16 L-3 -29 Q-1 -33 0 -29 L1 -16 L4 -26 Q6 -29 7 -25 L6 -10 L11 -14 Q15 -15 13 -11 L8 -4 L5 3Z"
-        : "M-6 3 L-9 -9 L-16 -28 Q-15 -32 -12 -29 L-3 -14 L1 -32 Q4 -36 5 -31 L3 -13 Q10 -13 10 -7 L5 3Z";
-    return `<path d="M106 155 Q93 167 75 188 Q66 198 60 192 Q56 185 64 177 L98 144Z"/>
- <g transform="translate(66 187)"><g class="${pose === 0 ? "wave" : ""}">
- <path d="M7 0 C6 -15 -7 -36 -6 -55 L-16 -54 Q-17 -17 -8 5 Q2 13 7 0"/>
- <g transform="translate(-11 -54) rotate(-10)"><path d="${hand}"/>${bracelet(0, 3, 0)}</g></g></g>`;
-  }
-  if (pose === 1)
-    return `<path d="M107 178 C105 182 97 198 103 205 Q109 211 120 204 L141 184 Q146 180 152 182 L158 185 Q162 186 159 182 L150 175 Q153 169 158 169 Q162 168 159 165 Q145 160 138 174 L118 185 L122 181 Q114 183 107 178Z"/><path d="M106 177 Q111 181 122 180" fill="none" stroke="#fff5e7" stroke-width="4" stroke-dasharray="1 3" stroke-linecap="round"/>${bracelet(137, 180, 51)}`;
-  if (pose === 3)
-    return `<path d="M110 163 Q86 177 62 178 L32 176 L22 182 Q19 182 22 178 L25 175 L11 172 Q8 170 12 169 L18 169 L8 165 Q6 162 10 162 L25 165 L19 160 Q18 157 22 158 L34 166 Q73 162 104 143Z"/>${bracelet(37, 171, 80)}`;
-  if (pose === 4)
-    return `<path d="M107 150 Q86 179 81 202 L57 229 Q53 243 63 248 Q69 248 66 242 L71 245 Q77 244 71 237 L96 209 Q113 189 121 160Z"/>${bracelet(68, 231, 44)}`;
-  return `<path d="M120 152 Q99 178 80 190 C74 200 60 215 49 225 L33 230 Q28 232 32 234 L41 232 L26 243 Q25 246 29 245 L40 239 L30 248 Q29 251 33 250 L45 242 L38 249 Q37 252 41 251 L52 242 L55 235 Q81 218 93 202 Q109 187 121 155Z"/>${bracelet(55, 227, 40)}`;
+function arm() {
+  return `<path d="M116 148 C107 161 95 176 82 190 C73 201 60 215 48 224 L35 227 Q31 229 35 231 L41 230 L26 239 Q23 242 28 241 L39 236 L26 245 Q24 249 29 247 L42 240 L33 248 Q32 251 36 250 L46 243 L41 249 Q40 252 44 251 Q52 245 55 234 C69 224 81 216 93 201 Q113 181 129 156Z"/>${bracelet(55, 227, 40)}`;
 }
-export function art(items: number[], pose = -1, part = -1) {
+export function art(items: number[], part = -1) {
   const [a, b, n, d, e, p] = items;
   const svg = (box: string, s: string) =>
-    `<svg viewBox="${box}" xmlns="http://www.w3.org/2000/svg" class="doll pose${pose}">${s}</svg>`;
-  const dress = image("d" + n, 33, 126, 254, 226);
+    `<svg viewBox="${box}" xmlns="http://www.w3.org/2000/svg" class="doll">${s}</svg>`;
+  const dress =
+    n === 4
+      ? image("d4", 36, 133, 248, 226)
+      : image("d" + n, 33, 126, 254, 226);
   if (part === 0 || part === 1) return svg("60 15 200 235", head(a, b, -1));
   if (part === 2) return svg("28 121 264 236", dress);
   if (part >= 3)
@@ -118,15 +104,22 @@ export function art(items: number[], pose = -1, part = -1) {
   const neck = skin(
     '<path d="M148 102L147 129L118 141L160 184L202 141L173 129L172 102Z"/>',
   );
-  const hands = skin(
-    arm(pose) + mirror(arm(pose === 0 || pose === 2 ? -1 : pose)),
-  );
+  const hands = skin(pair(arm()));
+  // Keep wrists above wide skirts while letting the puff sleeves cover the shoulders.
+  const forearms =
+    '<clipPath id="' +
+    id +
+    'front"><rect y="186" width="320" height="90"/></clipPath><g clip-path="url(#' +
+    id +
+    'front)">' +
+    hands +
+    "</g>";
   const pearls =
     '<path d="M143 128 Q160 141 177 128" stroke="#cb955e" stroke-width="2.7" fill="none"/><path d="M143 128 Q160 141 177 128" stroke="ivory" stroke-linecap="round" stroke-dasharray=".3 3" stroke-width="2.4" fill="none"/><path d="M160 133 Q153 141 160 143 Q167 141 160 133" fill="#d9b1ff" stroke="#daa144"/>';
   const pet = p < 0 ? "" : image("pet" + p, 10, 380, 93, 102, "xMidYMax meet");
   return svg(
     "0 0 320 500",
     materials(id, a) +
-      `<g class="body">${legs(id)}${shoes(d)}${neck}<g class="head">${head(a, b, e)}</g>${pearls}${pose === 1 ? dress + hands : hands + dress}</g>${pet}`,
+      `${legs(id)}${shoes(d)}<g class="breathe">${neck}<g class="head">${head(a, b, e)}</g>${pearls}${hands}<g class="gown">${dress}</g>${forearms}</g>${pet}`,
   );
 }
