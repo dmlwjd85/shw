@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { fresh, save, groups, places, counts, escapeText } from "./content";
-import { art } from "./doll";
+import { art, asset } from "./doll";
 it("새 페이지는 추가하고 편집은 원래 자리를 유지한다", () => {
   const a = fresh(0),
     b = fresh(5);
@@ -131,6 +131,11 @@ it("모든 코디에는 소매 아래에 손 그림 두 장만 있고 손 모양
       const hands = svg.split('<g class="hands">')[1].split("</g>")[0];
       expect(hands.match(/<image /g)).toHaveLength(2);
       expect(hands).not.toMatch(/<path|<use/);
+      // A short sleeve needs the complete arm. A jacket already covers the wrist.
+      const part = n < 20 ? "arm" : "hand";
+      for (const side of [0, 1]) {
+        expect(hands).toContain(asset(part + (2 * a + side)));
+      }
     }
 });
 import { backdrop } from "./doll";

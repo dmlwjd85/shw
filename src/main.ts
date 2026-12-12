@@ -348,6 +348,29 @@ function add(i: number, x?: number, y?: number) {
   draft();
   render();
 }
+// A quick tap after dragging can produce touchend without a click on mobile.
+// Activate once, only for a single tap released over the same sticker tool.
+app.addEventListener(
+  "touchend",
+  (event) => {
+    if (
+      selected < 0 ||
+      !event.cancelable ||
+      event.touches.length ||
+      event.changedTouches.length !== 1
+    )
+      return;
+    const button = (event.target as Element).closest<HTMLButtonElement>(
+      ".paper footer button",
+    );
+    if (!button) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    if (!button.contains(document.elementFromPoint(clientX, clientY))) return;
+    event.preventDefault();
+    button.click();
+  },
+  { passive: false },
+);
 app.addEventListener("click", async (e) => {
   const b = (e.target as Element).closest("button");
   if (!b || b.disabled) return;
