@@ -711,3 +711,7 @@ output:not(:empty) {
 .sticker:active {
   cursor: grabbing;
 }
+
+.canvas > .doll {
+  filter: none;
+}

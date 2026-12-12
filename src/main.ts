@@ -39,6 +39,7 @@ import {
   collections,
   wardrobeIndex,
   looks,
+  hairNames,
   decor,
   pets,
   props,
@@ -49,7 +50,7 @@ import {
 } from "./content";
 import { animateBook } from "./motion";
 import { place, fitHead, unpack } from "./stickers";
-import { art, stickerGraphic, illustration } from "./doll";
+import { art, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
@@ -68,6 +69,8 @@ let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
 };
 try {
   book = JSON.parse(localStorage.getItem(key) || "null") || book;
+  book.pages.forEach(fitHead);
+  if (book.draft) fitHead(book.draft);
 } catch {
   toast("저장 공간을 확인해 주세요.");
 }
@@ -110,13 +113,14 @@ const header = (left: string, name: string, right: string) =>
   `<header><div>${left}</div><h1>${name}</h1><div>${right}</div></header>`;
 const random = (n: number) => Math.floor(Math.random() * n);
 const rings = "<aside></aside>";
-const bg = (i: number) => `url(./bg${i}.webp)`;
+const bg = (i: number) =>
+  `linear-gradient(${backdrop(i)},${backdrop(i)}),url(./bg${i}.webp)`;
 let motionOn = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let stopMotion = () => {};
 function scene(page: Page, animate = false) {
   const graphic =
     screen === "edit"
-      ? art(page.items) +
+      ? art(page.items, -1, page.bg) +
         page.stickers
           .map(
             (s, i) =>
@@ -178,13 +182,15 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
     "item",
     accessories
       ? props[i]
-      : tab === 2 && i >= 20
-        ? looks[i - 20]
-        : tab === 6
-          ? decor[i]
-          : tab === 5
-            ? pets[i]
-            : tabs[tab] + " " + (i + 1),
+      : tab === 1
+        ? hairNames[i]
+        : tab === 2 && i >= 20
+          ? looks[i - 20]
+          : tab === 6
+            ? decor[i]
+            : tab === 5
+              ? pets[i]
+              : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
@@ -634,6 +640,8 @@ async function download() {
     );
   }
   await draw("./bg" + page.bg + ".webp");
+  ctx.fillStyle = backdrop(page.bg);
+  ctx.fillRect(0, 0, 960, 1500);
   await draw(
     "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(
