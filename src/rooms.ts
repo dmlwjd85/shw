@@ -105,6 +105,25 @@ export const furniture = [
     width: 21,
     ratio: 496 / 563,
   },
+  {
+    name: "회전목마 오르골",
+    actions: ["오르골 열기", "오르골 닫기"],
+    width: 16,
+    ratio: 306 / 395,
+    openHeight: 432 / 306,
+  },
+  {
+    name: "빵 굽는 오븐",
+    actions: ["빵 굽기", "빵 꺼내기"],
+    width: 21,
+    ratio: 461 / 396,
+  },
+  {
+    name: "산호 수족관",
+    actions: ["금붕어 부르기", "숨바꼭질"],
+    width: 26,
+    ratio: 438 / 530,
+  },
 ];
 export const themes = ["장미 궁전", "숲속 오두막", "달빛 다락방", "진주 궁전"];
 export const roomKey = "shw.rooms.1";
