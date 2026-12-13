@@ -219,6 +219,9 @@ const features = [
   ],
 ];
 function expression(a: number, portrait: number, face: number) {
+  // Keep the original mouth and jaw while the doll rests.
+  const rest = face === -1;
+  if (rest) face = 4;
   if (!face || !faces[face]) return "";
   const id = "portrait" + serial++;
   const [cx, eye, width] = features[a][portrait];
@@ -230,7 +233,7 @@ function expression(a: number, portrait: number, face: number) {
   return `<g class="expression" transform="translate(${cx} ${cy}) scale(${width / 60} 1)">
   <defs><filter id="${id}soft"><feGaussianBlur stdDeviation="1.45"/></filter>
   <mask id="${id}" maskUnits="userSpaceOnUse" x="-34" y="-16" width="68" height="48" style="mask-type:alpha">
-  <path fill="white" filter="url(#${id}soft)" d="M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z"/>
+  <path fill="white" filter="url(#${id}soft)" d="${rest ? "M-28 -9 Q-17 -15 -5 -8 Q0 -5 5 -8 Q17 -15 28 -9 L28 6 Q16 14 0 7 Q-16 14 -28 6Z" : `M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z`}"/>
   </mask></defs>
   <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}</g></g>`;
 }
@@ -604,7 +607,11 @@ function hands(
     held.down === undefined
       ? image("arm" + (tan * 2 + 1), 196.5, 194.5, 39, 115, "none", r)
       : grip(held, "down", tan, 224, 283, r);
-  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 L${x - 14} 140 H260 V330 H${x - 10}Z`;
+  // The open-hand sprite also contains an entire upper arm. Stop at
+  // the wrist instead of cutting diagonally across the shoulder. Allow
+  // extra space above the cuff only when the hand is carrying a prop.
+  const limit = held.bent === undefined ? "" : `L${x - 14} 140`;
+  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 ${limit} H260 V330 H${x - 10}Z`;
   const right = "M160 283H215Q223 277.5 234 281.5H310V424H160Z";
   return `<defs><clipPath id="${l}"><path d="${left}"/></clipPath><clipPath id="${r}"><path d="${right}"/></clipPath></defs><g class="hands">${bent}<g transform="translate(${dx - 224} ${dy - 283})">${hanging}</g></g>`;
 }
@@ -800,6 +807,7 @@ export function art(
   held: Held = {},
   face = 0,
   worn: Worn = {},
+  sitting = false,
 ) {
   const [a, b, n, d, e, p] = items;
   const svg = (box: string, s: string) =>
@@ -863,28 +871,61 @@ export function art(
     part ? `<g transform="translate(0 ${headDrop})">${part}</g>` : "";
   // Carry the raised grip in front of long curls while keeping its motion
   // attached to the sleeve. The open hand stays underneath the hair.
+  // Seated knees project towards the viewer. Tuck the feet under the
+  // knees and fold only the long skirt below the lap, leaving cuffs intact.
+  const maxi = n >= firstLongSkirt && n < firstSeasonal;
+  const seatedDress =
+    sitting && maxi
+      ? clipped(id + "bodice", "M0 0H320V276H0Z", dress) +
+        clipped(
+          id + "lap",
+          "M0 275.8H320V500H0Z",
+          `<g transform="translate(0 276) scale(1 ${1 - 63 / (hem - 276)}) translate(0 -276)">${dress}</g>`,
+        )
+      : dress;
   const bag = bagLayers(worn.bag, n);
   const layers = stage
     ? {
-        base: dress + neckline(id, n) + bag.front,
+        base: seatedDress + neckline(id, n) + bag.front,
         front: hands(id, fit, a, held),
       }
     : shortSleeves(id, n, a, fit, held, bag.front);
   const carry = held.bent !== undefined;
 
   const glasses = spectacles(a, isHat(e) ? 16 + e - firstHat : b, worn.glasses);
-  const outfit = `<g class="gown">${layers.base}${carry ? "" : layers.front}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+  const lap = sitting
+    ? `<defs>
+    <linearGradient id="${id}lapShade" gradientUnits="userSpaceOnUse" x1="0" y1="247" x2="0" y2="337">
+      <stop stop-color="#441a34" stop-opacity="0"/><stop offset=".17" stop-color="#441a34" stop-opacity=".19"/>
+      <stop offset=".47" stop-color="white" stop-opacity=".15"/><stop offset=".67" stop-color="white" stop-opacity=".3"/>
+      <stop offset=".76" stop-color="#51223c" stop-opacity=".21"/><stop offset="1" stop-color="#51223c" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="${id}lapFade"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="${id}kneesMask"><ellipse cx="151" cy="292" rx="64" ry="54" fill="url(#${id}lapFade)"/></mask>
+  </defs>
+  <path d="M85 248Q155 234 227 248L212 335Q167 326 145 339Q121 330 86 339Z" fill="url(#${id}lapShade)" mask="url(#${id}kneesMask)"/>`
+    : "";
+  const outfit = `<g class="gown">${layers.base}${lap}${carry ? "" : layers.front}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+  const legs = sitting
+    ? clipped(
+        id + "knees",
+        "M0 255H320V480H0Z",
+        `<g transform="rotate(-13 156 309) translate(1 -66)">${shoes(d, maxi ? hem : hem + 63)}</g>`,
+      )
+    : shoes(d, hem);
   const figure =
-    `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
-      <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>` +
-    shoes(d, hem) +
+    (sitting
+      ? ""
+      : `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
+      <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>`) +
+    legs +
     `<g class="breathe">${bag.back}${align(hair.back)}${neck}${outfit}</g>${pet}` +
     overlays;
   return svg("0 0 320 500", bg === undefined ? figure : lighting(bg, figure));
 }
 
 // The finished page and PNG use the very same drawing, including decal order.
-export function illustration(page: Page) {
+export function illustration(page: Page, sitting = false) {
   const overlays = page.stickers
     .map((s) => {
       const shape = stickerGraphic(s);
@@ -899,6 +940,7 @@ export function illustration(page: Page) {
     page.held,
     page.face,
     page.worn,
+    sitting,
   );
 }
 

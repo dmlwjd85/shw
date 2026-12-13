@@ -567,3 +567,17 @@ it("반팔마다 팔을 소매 입구에 맞추고 팔찌와 가방의 중심을
     expect(left * 3.2 + 35).toBeCloseTo(fit.dx);
   }
 });
+
+it("긴치마 여섯 벌은 빈손의 팔 그림을 손목까지만 표시한다", () => {
+  for (const skin of [0, 1])
+    for (const i of longSkirts.keys()) {
+      const page = fresh(12);
+      page.items = [skin, 8, firstLongSkirt + i, 0, -1, -1];
+      const clip = illustration(page).match(
+        /<clipPath id="[^"]*cuffsL"><path d="([^"]+)"/,
+      )?.[1];
+      expect(clip).toMatch(/l5 -6\s*H260/);
+      page.held = { bent: 1 };
+      expect(illustration(page)).toContain(asset("grip1_" + skin));
+    }
+});

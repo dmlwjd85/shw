@@ -135,9 +135,13 @@ export type Piece = {
   size: number;
   on: boolean;
   drawers?: number;
+  pose?: Pose;
+  standingSize?: number;
+  support?: { kind: number; on: boolean; index: number };
 };
 export type Rooms = { theme: number; layouts: Piece[][] };
 export const actor = -1;
+export type Pose = "sit" | "lie";
 // Old saves used "on" for the chest's top drawer. The wardrobe's "on"
 // always belongs to its doors. Each bit now represents one drawer.
 const drawerMask = (p: Piece) => p.drawers ?? (p.kind === 1 && p.on ? 1 : 0);
@@ -159,8 +163,10 @@ export function drawerAt(p: Piece, y: number) {
 }
 export function bounds(piece: Piece) {
   const f = furniture[piece.kind];
-  const w = (f?.width ?? 28) * piece.size;
-  const h = 1.5 * w * (f?.ratio ?? 500 / 320);
+  const rest =
+    piece.kind === actor && piece.pose ? restFrame(piece) : undefined;
+  const w = (rest?.width ?? f?.width ?? 28) * piece.size;
+  const h = 1.5 * w * (rest?.ratio ?? f?.ratio ?? 500 / 320);
   return {
     w,
     h,
@@ -240,17 +246,40 @@ export function restoreRooms(raw: string | null, pages: Page[]): Rooms {
     result.layouts = result.layouts.map((fallback, i) => {
       const records = saved.layouts?.[i];
       if (!Array.isArray(records)) return fallback;
-      return records
+      const row = records
         .filter(
           (p) =>
             p &&
             [p.x, p.y, p.size].every(Number.isFinite) &&
             Number.isInteger(p.kind) &&
-            (p.kind === actor
-              ? pages.some((q) => q.id === p.page)
-              : !!furniture[p.kind]),
+            (p.kind === actor || !!furniture[p.kind]),
         )
-        .map((p) => position(p, p.x, p.y));
+        .map((p) => {
+          if (p.kind !== actor || (p.pose !== "sit" && p.pose !== "lie")) {
+            delete p.pose;
+            delete p.standingSize;
+          }
+          if (!Number.isFinite(p.standingSize)) delete p.standingSize;
+          if (
+            p.support &&
+            (!p.pose ||
+              !Number.isInteger(p.support.index) ||
+              p.support.index < 0 ||
+              (p.pose === "lie"
+                ? p.support.kind !== 3
+                : ![4, 14].includes(p.support.kind)))
+          )
+            delete p.support;
+          return position(p, p.x, p.y);
+        });
+      // Keep the furniture even if the invited page is no longer available.
+      for (const p of row.slice()) {
+        if (p.kind === actor && !pages.some((q) => q.id === p.page)) {
+          const index = changePose(row, row.indexOf(p));
+          row.splice(index, 1);
+        }
+      }
+      return row;
     });
   } catch {
     return initialRooms();
@@ -259,7 +288,7 @@ export function restoreRooms(raw: string | null, pages: Page[]): Rooms {
 }
 // The paper, loose decorations and pets belong to the page. Move only
 // the finished outfit, including worn pieces and hand-placed hair ornaments.
-export function guest(page: Page) {
+export function guest(page: Page, pose?: Pose) {
   const copy = structuredClone(page);
   unpack(copy);
   fitHead(copy);
@@ -267,7 +296,15 @@ export function guest(page: Page) {
     (s) =>
       s.kind === "acc" && (s.fitted || (s.y < 28 && Math.abs(s.x - 50) < 21)),
   );
-  return illustration(copy);
+  if (pose) {
+    copy.worn = { glasses: copy.worn?.glasses };
+    copy.held = {};
+  }
+  if (pose === "lie") {
+    copy.face = -1;
+    copy.worn = {};
+  }
+  return illustration(copy, pose === "sit");
 }
 export function vacancy(items: Piece[], kind: number) {
   const wall = kind === 2;
@@ -296,4 +333,58 @@ export function vacancy(items: Piece[], kind: number) {
     }
   }
   return best;
+}
+
+// A resting doll and its support move as a single layer. The furniture's
+// previous state is restored on standing up or removing the doll.
+function restFrame(p: Piece) {
+  const support = p.support && furniture[p.support.kind];
+  if (p.pose === "sit")
+    return {
+      width: support?.width ?? 38,
+      ratio: p.support?.kind === 14 ? 450 / 350 : 462 / 538,
+    };
+  return support ?? { width: 42, ratio: 196 / 529 };
+}
+export function moveLayer(row: Piece[], from: number, to: number) {
+  if (!row[from]) return -1;
+  const target = clamp(to, 0, row.length - 1);
+  row.splice(target, 0, ...row.splice(from, 1));
+  return target;
+}
+export function changePose(row: Piece[], index: number, pose?: Pose) {
+  const doll = row[index];
+  if (doll?.kind !== actor || doll.pose === pose) return index;
+  if (doll.support) {
+    const { kind, on, index: slot } = doll.support;
+    row.splice(slot, 0, piece(kind, doll.x, doll.y, doll.size, on));
+    delete doll.support;
+  }
+  if (!doll.pose) doll.standingSize = doll.size;
+  doll.size = doll.standingSize ?? doll.size;
+  if (pose) doll.pose = pose;
+  else {
+    delete doll.pose;
+    delete doll.standingSize;
+  }
+  if (pose) {
+    // Use the closest suitable item already in the room.
+    let best = Infinity;
+    for (const [slot, p] of row.entries()) {
+      if (!(pose === "lie" ? p.kind === 3 : p.kind === 4 || p.kind === 14))
+        continue;
+      const distance = Math.hypot((p.x - doll.x) * 1.5, p.y - doll.y);
+      if (distance >= best) continue;
+      best = distance;
+      doll.support = { kind: p.kind, on: p.on, index: slot };
+    }
+    if (doll.support) {
+      const [p] = row.splice(doll.support.index, 1);
+      doll.x = p.x;
+      doll.y = p.y;
+      doll.size = p.size;
+    }
+  }
+  Object.assign(doll, position(doll, doll.x, doll.y));
+  return moveLayer(row, row.indexOf(doll), row.length - 1);
 }

@@ -1,3 +1,4 @@
+import { restingDoll } from "./rest";
 import { type Allow, allItems } from "./selection";
 import "./playroom.css";
 import {
@@ -17,6 +18,11 @@ import {
   Wallpaper,
   Hand,
   ArrowDownToLine,
+  ArrowUpToLine,
+  ArrowUp,
+  ArrowDown,
+  PersonStanding,
+  Bed,
 } from "lucide";
 import { type Page, escapeText } from "./content";
 import { animateBook } from "./motion";
@@ -33,6 +39,8 @@ import {
   vacancy,
   roomKey,
   restoreRooms,
+  moveLayer,
+  changePose,
   themes,
   furniture,
   initialRooms,
@@ -54,6 +62,11 @@ const icons = {
   Wallpaper,
   Hand,
   ArrowDownToLine,
+  ArrowUpToLine,
+  ArrowUp,
+  ArrowDown,
+  PersonStanding,
+  Bed,
 };
 const icon = (name: string) => `<i data-lucide="${name}"></i>`;
 const tool = (
@@ -177,7 +190,7 @@ export function mountRoom(
  <div class="room-body"><div class="room-left">
  <div class="room-frame"><div class="room-stage" aria-label="내가 꾸민 방"></div>${tool("exit", "minimize", "전체화면 닫기")}</div>
  <div class="room-tools"></div></div>
- <div class="room-tray"><nav>${["가구", "내 인형", "테마"].map((name, i) => tool("tab:" + i, ["armchair", "heart", "wallpaper"][i], name, true)).join("")}</nav>
+ <div class="room-tray"><nav>${["가구", "내 인형", "테마", "순서"].map((name, i) => tool("tab:" + i, ["armchair", "heart", "wallpaper", "layers"][i], name, true)).join("")}</nav>
  <div class="room-choices"></div><div class="room-note" aria-live="polite"></div></div></div></div>`;
   const root = app.querySelector<HTMLElement>(".studio")!;
   const stage = root.querySelector<HTMLElement>(".room-stage")!;
@@ -196,6 +209,9 @@ export function mountRoom(
     if (p.kind !== 1) rows.unshift(f.actions[Number(p.on)]);
     return f.name + " " + rows.join(", ");
   }
+  function drawGuest(p: Piece) {
+    return p.pose ? restingDoll(pageOf(p), p) : guest(pageOf(p));
+  }
   function scene() {
     stop();
     root.style.setProperty("--wall", `url("${background(rooms.theme)}")`);
@@ -203,7 +219,7 @@ export function mountRoom(
       .map((p, i) => {
         const doll = p.kind === actor;
         return `<button class="fitting k${p.kind}${doll ? " guest" : ""}" data-room="touch:${i}" aria-label="${label(p)}" aria-pressed="${p.on}" style="${placeStyle(p)}">
- ${doll ? `<span ${motion ? "data-live" : ""}>${guest(pageOf(p))}</span>` : artwork(p)}
+ ${doll ? `<span ${motion && !p.pose ? "data-live" : ""}>${drawGuest(p)}</span>` : artwork(p)}
  </button>`;
       })
       .join("");
@@ -211,8 +227,7 @@ export function mountRoom(
     controls();
   }
   function actions(p: Piece) {
-    if (p.kind === actor)
-      return `<button data-act="open:${pages.indexOf(pageOf(p))}" class="change-look">${icon("shirt")}옷 갈아입기</button>`;
+    if (p.kind === actor) return tool("poses", "person-standing", "자세", true);
     const f = furniture[p.kind];
     const main =
       p.kind === 1
@@ -243,24 +258,61 @@ export function mountRoom(
           false,
           p.size >= position(p, p.x, p.y, 2).size - 0.001,
         ) +
-        tool(
-          "layer",
-          "layers",
-          "맨 앞으로",
-          false,
-          selected === items().length - 1,
-        ) +
-        tool("back", "arrow-down-to-line", "맨 뒤로", false, selected === 0) +
+        tool("order", "layers", "순서", true) +
         tool("remove", "trash-2", "방에서 빼기") +
         tool("done", "check", "선택 해제");
+    if (tab === 4 && p?.kind !== actor) tab = 1;
+    if (tab >= 3 || tray.classList.contains("category4")) choices(true);
     refresh();
   }
-  function choices() {
+  function orderPanel() {
+    const front = selected < 0 || selected === items().length - 1;
+    const behind = selected <= 0;
+    const buttons =
+      tool("layer", "arrow-up-to-line", "맨 앞", true, front) +
+      tool("forward", "arrow-up", "앞으로", true, front) +
+      tool("backward", "arrow-down", "뒤로", true, behind) +
+      tool("back", "arrow-down-to-line", "맨 뒤", true, behind);
+    const list = items()
+      .map((piece, i) => {
+        const doll = piece.kind === actor;
+        const preview = doll
+          ? drawGuest(piece)
+          : `<img src="${src(piece.kind, piece.on)}" alt="">`;
+        const name = doll ? label(piece) : furniture[piece.kind].name;
+        return `<button data-room="pick:${i}" aria-pressed="${i === selected}">${preview}<span>${name}</span><small>${i === items().length - 1 ? "맨 앞" : i === 0 ? "맨 뒤" : items().length - i}</small></button>`;
+      })
+      .reverse()
+      .join("");
+    return `<div class="order-tools">${buttons}</div><div class="order-items">${list || "<p>가구나 인형을 먼저 놓아 주세요.</p>"}</div>`;
+  }
+  function posePanel(p: Piece) {
+    const select = ["서기", "앉기", "눕기"].map((label, i) => {
+      const pose = ([undefined, "sit", "lie"] as const)[i];
+      return `<button data-room="pose:${i}" aria-pressed="${pose === p.pose}">${icon(["person-standing", "armchair", "bed"][i])}${label}</button>`;
+    });
+    const tip = p.pose
+      ? "일어나려면 서기를 눌러요."
+      : "가까운 소파나 침대를 찾아가요.";
+    return `<div class="pose-tools">${select.join("")}</div><p>${tip}</p><button data-act="open:${pages.indexOf(pageOf(p))}" class="change-look">${icon("shirt")}옷 갈아입기</button>`;
+  }
+  function choices(keepScroll = false) {
+    const scroll = keepScroll
+      ? (tray.querySelector(".order-items")?.scrollTop ?? 0)
+      : 0;
+
     root
       .querySelectorAll("nav button")
-      .forEach((el, k) => el.setAttribute("aria-pressed", String(k === tab)));
+      .forEach((el, k) =>
+        el.setAttribute(
+          "aria-pressed",
+          String(k === tab || (tab === 4 && k === 1)),
+        ),
+      );
     tray.className = "room-choices category" + tab;
-    if (tab === 0)
+    if (tab === 3) tray.innerHTML = orderPanel();
+    else if (tab === 4) tray.innerHTML = posePanel(items()[selected]);
+    else if (tab === 0)
       tray.innerHTML = furnitureIds
         .sort(
           (a, b) =>
@@ -295,16 +347,24 @@ export function mountRoom(
         ? "작품집에서 인형을 골라요"
         : "인형을 완성하고 방에 데려와요",
       "방마다 따로 저장돼요",
+      "맨 위에 있는 물건이 가장 앞에 보여요",
+      "서면 원래 코디로 돌아와요",
     ][tab];
     tray.scrollTop = 0;
     refresh();
+    const list = tray.querySelector<HTMLElement>(".order-items");
+    if (list) {
+      list.scrollTop = scroll;
+      const button = list.querySelector<HTMLElement>("[aria-pressed=true]");
+      if (button) button.scrollIntoView({ block: "nearest" });
+    }
   }
   function toggle(i: number, drawer?: number) {
     const p = items()[i];
     const el = stage.children[i] as HTMLButtonElement;
     selected = full ? -1 : i;
     if (p.kind === actor) {
-      if (motion)
+      if (motion && !p.pose)
         el.animate(
           [
             { transform: "translateX(-50%)" },
@@ -402,6 +462,25 @@ export function mountRoom(
     const row = items();
     const p = row[selected];
     switch (act) {
+      case "pick":
+        selected = i;
+        return controls();
+      case "order":
+        tab = 3;
+        return choices();
+      case "poses":
+        if (p?.kind === actor) {
+          tab = 4;
+          choices();
+        }
+        return;
+      case "pose": {
+        const next = ([undefined, "sit", "lie"] as const)[i];
+        if (p?.kind !== actor || p.pose === next) return;
+        remember();
+        selected = changePose(row, selected, next);
+        break;
+      }
       case "full":
         immersive(true);
         if (app.requestFullscreen && !document.fullscreenElement)
@@ -448,17 +527,23 @@ export function mountRoom(
         if (!p) return;
         remember();
         if (act === "remove") {
+          if (p.pose) selected = changePose(row, selected);
           row.splice(selected, 1);
           selected = -1;
         }
-        if (act === "layer") {
-          row.splice(selected, 1);
-          selected = row.push(p) - 1;
-        }
-        if (act === "back") {
-          row.splice(selected, 1);
-          row.unshift(p);
-          selected = 0;
+        if (
+          act === "layer" ||
+          act === "back" ||
+          act === "forward" ||
+          act === "backward"
+        ) {
+          const to =
+            act === "layer"
+              ? row.length - 1
+              : act === "back"
+                ? 0
+                : selected + (act === "forward" ? 1 : -1);
+          selected = moveLayer(row, selected, to);
         }
         if (act === "grow" || act === "shrink")
           row[selected] = position(
