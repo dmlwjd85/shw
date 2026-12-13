@@ -69,8 +69,35 @@ sleep 3
 adb exec-out screencap -p > "$out/cover.png"
 settled cover | note "cover screen"
 
-if tap cover "시리즈"; then
+# 화면 아래쪽에 무엇이 어디에 놓였는지(배너와 버튼이 겹치지 않는지) 남긴다.
+{
+  adb shell wm size
+  python3 - "$out/cover.xml" <<'PY'
+import re, sys
+xml = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+nodes = []
+for node in re.findall(r"<node [^>]*>", xml):
+    get = lambda k: (re.search(k + r'="([^"]*)"', node) or [None, ""])[1]
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if b:
+        nodes.append((list(map(int, b.groups())), get("class").split(".")[-1], get("text") or get("content-desc")))
+height = max(n[0][3] for n in nodes) if nodes else 0
+for bounds, cls, label in nodes:
+    if bounds[3] > height * 0.72 and bounds[1] > height * 0.3:
+        print(bounds, cls, label[:30])
+PY
+} 2>&1 | head -40 | note "cover layout"
+
+# 작품집으로 갔다가 뒤로 가기로 돌아오고, 시리즈 책장을 연다.
+if tap cover "내 작품집 · 0"; then
   sleep 4
+  settled album | note "album screen"
+  adb shell input keyevent 4
+  sleep 3
+  settled back | note "after back"
+fi
+if tap cover "시리즈"; then
+  sleep 5
   adb exec-out screencap -p > "$out/shelf.png"
   settled shelf | note "series screen"
 else
@@ -82,7 +109,8 @@ fi
 
 adb logcat -d > "$out/logcat.txt"
 { grep -oE "bannerAd(Loaded|FailedToLoad|SizeChanged)" "$out/logcat.txt" | sort | uniq -c || true; } | note "banner events"
-{ grep -iE "GMA Debug CONTENT|No fill" "$out/logcat.txt" | cut -c1-300 | tail -6 || true; } | note "ads log"
+{ grep -E "pluginId: (AdMob|NativePurchases)|Capacitor: (App|Loading)|bannerAd" "$out/logcat.txt" | cut -c1-200 | head -30 || true; } | note "plugin calls"
+{ grep -E "GMA Debug CONTENT" "$out/logcat.txt" | grep -E "mads/gma|\"code\":4|RequestError" | cut -c1-1500 | head -4 || true; } | note "ads log"
 { grep -E "Capacitor/Console" "$out/logcat.txt" | grep -iE "error|uncaught|unhandled" | cut -c1-260 | tail -8 || true; } | note "console errors"
 
 if ! adb shell pidof "$pkg" > /dev/null; then

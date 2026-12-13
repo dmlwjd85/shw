@@ -17,8 +17,12 @@ let made = false,
 async function start() {
   await AdMob.initialize({
     tagForChildDirectedTreatment: true,
-    tagForUnderAgeOfConsent: true,
     maxAdContentRating: MaxAdContentRating.General,
+  });
+  // 광고를 불러오지 못하면 배너가 치워진다. 다음에 표지로 돌아올 때 다시 요청한다.
+  await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+    made = false;
+    visible = false;
   });
   // 배너가 화면을 가리지 않게 그 높이를 CSS(--ad)로 넘긴다. 숨기거나 광고가 없으면 0이다.
   await AdMob.addListener(BannerAdPluginEvents.SizeChanged, ({ height }) =>
