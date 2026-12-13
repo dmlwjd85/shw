@@ -33,6 +33,8 @@ import {
 } from "lucide";
 import {
   places,
+  faces,
+  type Hand,
   groups,
   tabs,
   counts,
@@ -56,8 +58,8 @@ import {
   type Page,
 } from "./content";
 import { animateBook } from "./motion";
-import { place, fitHead, unpack, settleSticker } from "./stickers";
-import { art, stickerGraphic, illustration, backdrop } from "./doll";
+import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
+import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
@@ -98,7 +100,7 @@ let screen: Screen = "home",
   offset = 0,
   collection = 0,
   accessoryTab = 3,
-  selected = -1,
+  selected: number | Hand = -1,
   index = 0,
   play = 0,
   changing = false;
@@ -127,11 +129,18 @@ let stopMotion = () => {};
 function scene(page: Page, animate = false) {
   const graphic =
     screen === "edit"
-      ? art(page.items, -1, page.bg, "", page.held) +
+      ? art(page.items, -1, page.bg, "", page.held, page.face) +
+        (["bent", "down"] as const)
+          .map((side) => {
+            const n = page.held?.[side];
+            if (n === undefined) return "";
+            return `<button class="hand-target ${selected === side ? "picked" : ""}" data-act="hand:${side}" style="${handBox(page.items[2], page.held, side)}" aria-label="${props[n]} 크기 조절"></button>`;
+          })
+          .join("") +
         page.stickers
           .map(
             (s, i) =>
-              `<span data-sticker="${i}" class="sticker ${i === selected ? "picked" : ""} ${s.kind === "acc" ? "wearable" : ""}" style="left:${s.x}%;top:${s.y}%;width:${s.size}cqw;height:${s.size * (s.ratio ?? 1)}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)">${stickerGraphic(s, true)}</span>`,
+              `<span data-sticker="${i}" class="sticker ${i === selected ? "picked" : ""} ${s.kind === "acc" ? "wearable" : ""}" style="left:${s.x}%;top:${s.y}%;width:${s.size}cqw;height:${s.size * (s.ratio ?? 1)}cqw;transform:translate(-50%,-50%) rotate(${s.angle}deg)">${stickerGraphic(s, true)}${selected === i ? '<span class="resize" aria-hidden="true">↔</span>' : ""}</span>`,
           )
           .join("")
       : illustration(page);
@@ -157,6 +166,39 @@ function themes() {
 }
 const pager = (act: string, idx: number, n: number, extra = "") =>
   `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}${extra}</footer>`;
+function editTools() {
+  if (selected === -1)
+    return btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices");
+  const current = selected;
+  const hand = typeof current === "string";
+  const size = hand
+    ? (p.held.scale?.[current] ?? 0)
+    : p.stickers[current].size;
+  return (
+    btn("smaller", "", "minus", "", "작게", size <= (hand ? -2 : 6)) +
+    btn("bigger", "", "plus", "", "크게", size >= (hand ? 3 : 80)) +
+    (hand ? "" : btn("rotate", "", "rotate-cw", "", "회전")) +
+    btn("remove", "", "trash-2", "", hand ? "내려놓기" : "삭제") +
+    btn("done", "", "check", "primary", "확인")
+  );
+}
+function skinChoices() {
+  return (
+    '<div class="collections skin">피부색' +
+    ["살구빛", "구릿빛"]
+      .map((name, i) =>
+        btn(
+          "item:" + i,
+          `<span class="swatch tone${i}">${p.items[0] === i ? icon("check") : ""}</span>` +
+            name,
+          "",
+          p.items[0] === i ? "chosen" : "",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
 function editor() {
   const holding = tab === 4 && accessoryTab === 3;
   const accessories = tab === 4 && (accessoryTab === 0 || holding);
@@ -168,17 +210,20 @@ function editor() {
       : wearingHat && (tab === 1 || tab === 4)
         ? btn("unhat", "모자 벗기", "", "unhat")
         : "";
-  const total = holding
-    ? handheld.length
-    : accessories
-      ? props.length
-      : tab === 4
-        ? hats
-          ? hatNames.length
-          : headDecor.length
-        : tab === 2
-          ? collections[collection].count
-          : counts[tab];
+  const total =
+    tab === 0
+      ? faces.length
+      : holding
+        ? handheld.length
+        : accessories
+          ? props.length
+          : tab === 4
+            ? hats
+              ? hatNames.length
+              : headDecor.length
+            : tab === 2
+              ? collections[collection].count
+              : counts[tab];
   return (
     header(
       home(),
@@ -187,11 +232,20 @@ function editor() {
         btn("redo", "", "redo-2", "square", "다시 실행", !future.length) +
         btn("finish", "완성", "", "primary"),
     ) +
-    `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected >= 0 && p.stickers[selected].x > 50 ? "tools-left" : ""}">${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
+    `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected === "down" || (typeof selected === "number" && selected >= 0 && p.stickers[selected].x > 50) ? "tools-left" : ""}">${editTools()}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
+${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   const pos = offset * 6 + j;
+  if (tab === 0)
+    return btn(
+      "face:" + pos,
+      art(p.items, 0, undefined, "", {}, pos) +
+        ((p.face ?? 0) === pos ? icon("check") : ""),
+      "",
+      "item",
+      faces[pos],
+    );
   const i =
       tab !== 4
         ? wardrobeIndex(tab, pos, collection)
@@ -206,7 +260,7 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   items[accessories ? 7 : tab] = i;
   return btn(
     "item:" + i,
-    art(items, accessories ? 7 : tab) +
+    art(items, accessories ? 7 : tab, undefined, "", {}, p.face) +
       ((
         holding
           ? p.held?.[gripSide(i)] === i
@@ -384,12 +438,14 @@ function add(i: number, x?: number, y?: number) {
   snapshot();
   if (tab === 4 && accessoryTab === 3) {
     toggleGrip(p, i);
-    selected = -1;
+    const side = gripSide(i);
+    selected = p.held[side] === undefined ? -1 : side;
   } else if (tab >= 4) {
     const kind =
       tab === 6 ? "st" : tab === 5 ? "pet" : accessoryTab ? "acc" : "prop";
     selected = place(p, kind, i, x, y);
   } else {
+    selected = -1;
     if (tab === 1 && isHat(p.items[4])) p.items[4] = -1;
     p.items[tab] = i;
     if (tab < 2) fitHead(p);
@@ -403,7 +459,7 @@ app.addEventListener(
   "touchend",
   (event) => {
     if (
-      selected < 0 ||
+      selected === -1 ||
       !event.cancelable ||
       event.touches.length ||
       event.changedTouches.length !== 1
@@ -533,6 +589,15 @@ app.addEventListener("click", async (e) => {
     case "index":
       index += i;
       break;
+    case "face":
+      snapshot();
+      p.face = i;
+      selected = -1;
+      draft();
+      break;
+    case "hand":
+      selected = num === "bent" ? "bent" : "down";
+      break;
     case "item":
       return add(i);
     case "finish":
@@ -579,6 +644,7 @@ app.addEventListener("click", async (e) => {
     case "shuffle":
       snapshot();
       p.stickers = p.stickers.filter((s) => !s.fitted);
+      p.face = random(faces.length);
       p.items = p.items.map((_, j) =>
         j === 5
           ? -1
@@ -602,17 +668,27 @@ app.addEventListener("click", async (e) => {
     case "smaller":
     case "bigger": {
       snapshot();
+      if (typeof selected === "string") {
+        if (act === "remove") {
+          toggleGrip(p, p.held[selected]!);
+          selected = -1;
+        } else {
+          const scale = (p.held.scale ??= {});
+          scale[selected] = Math.max(
+            -2,
+            Math.min(3, (scale[selected] ?? 0) + (act === "bigger" ? 1 : -1)),
+          );
+        }
+        draft();
+        break;
+      }
       const s = p.stickers[selected];
       s.fitted = false;
       if (act === "remove") {
         p.stickers.splice(selected, 1);
         selected = -1;
       } else if (act === "rotate") s.angle += 30;
-      else
-        s.size = Math.max(
-          6,
-          Math.min(58, s.size + (act === "bigger" ? 3 : -3)),
-        );
+      else s.size = stickerSize(s.size + (act === "bigger" ? 3 : -3));
       draft();
       break;
     }
@@ -620,10 +696,21 @@ app.addEventListener("click", async (e) => {
   render();
 });
 render();
+document.addEventListener("pointerdown", (e) => {
+  if (
+    screen !== "edit" ||
+    selected === -1 ||
+    !e.isPrimary ||
+    (e.target as Element).closest("button,.sticker,dialog")
+  )
+    return;
+  selected = -1;
+  render();
+});
 app.addEventListener("pointerdown", (e) => {
   if (screen !== "edit" || !e.isPrimary) return;
   const target = (e.target as Element).closest<HTMLElement>(".item,.sticker");
-  if (!target) return;
+  if (!target || target.dataset.act?.startsWith("face:")) return;
   const area = app.querySelector(".canvas")!.getBoundingClientRect();
   const existing = target.dataset.sticker !== undefined;
   const k = Number(
@@ -635,6 +722,12 @@ app.addEventListener("pointerdown", (e) => {
   ];
   const [startX, startY] = point(e);
   const initial = existing ? { ...p.stickers[k] } : null;
+  const resizing = existing && !!(e.target as Element).closest(".resize");
+  const radius = (v: PointerEvent) =>
+    Math.hypot(
+      v.clientX - area.left - (initial!.x * area.width) / 100,
+      v.clientY - area.top - (initial!.y * area.height) / 100,
+    );
   let moving = false;
   target.setPointerCapture(e.pointerId);
   target.onpointermove = (v) => {
@@ -646,6 +739,14 @@ app.addEventListener("pointerdown", (e) => {
       const [x, y] = point(v),
         s = p.stickers[k];
       s.fitted = false;
+      if (resizing) {
+        s.size = stickerSize(
+          (initial!.size * radius(v)) / Math.max(1, radius(e)),
+        );
+        target.style.width = s.size + "cqw";
+        target.style.height = s.size * (s.ratio ?? 1) + "cqw";
+        return;
+      }
       s.x = Math.max(4, Math.min(96, initial!.x + x - startX));
       s.y = Math.max(4, Math.min(96, initial!.y + y - startY));
       target.style.left = s.x + "%";
@@ -666,10 +767,10 @@ app.addEventListener("pointerdown", (e) => {
   target.onpointerup = (v) => {
     target.onpointermove = null;
     if (existing) {
-      if (moving) {
+      if (moving && !resizing) {
         p.stickers.push(...p.stickers.splice(k, 1));
       }
-      selected = moving ? settleSticker(p) : k;
+      selected = moving && !resizing ? settleSticker(p) : k;
       draft();
       render();
     } else if (moving) {
