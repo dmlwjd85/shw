@@ -8,6 +8,7 @@
     "build": "tsc && vite build && node stamp.mjs",
     "build:app": "tsc && vite build --mode app",
     "android:sync": "npm run build:app && cap sync android",
+    "android:sign": "python3 android/sign.py",
     "preview": "vite preview",
     "test": "vitest run"
   },

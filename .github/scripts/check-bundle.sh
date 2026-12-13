@@ -36,7 +36,12 @@ PY
 mkdir -p output
 if [[ -n "${SHW_KEYSTORE_FILE:-}" ]]; then
   jarsigner -verify "$aab"
-  keytool -printcert -jarfile "$aab" > /dev/null
+  expected=$(node -p 'require("./android/signers.json").upload')
+  actual=$(keytool -printcert -rfc -jarfile "$aab" | openssl x509 -outform DER | sha256sum | cut -d' ' -f1)
+  if [[ "$expected" != "$actual" ]]; then
+    echo "Unexpected Play upload certificate" >&2
+    exit 1
+  fi
   cp "$aab" output/shw-release.aab
 else
   cp "$aab" output/shw-release-unsigned.aab

@@ -35,7 +35,7 @@
 
 1. 앱 변경 PR에서 Android 워크플로가 자동 실행됩니다. 워크플로가 기본 브랜치에 포함된 뒤에는 Actions 탭에서 Android를 고르고 Run workflow로 버전을 지정할 수 있습니다.
 2. 끝나면 실행 화면 아래 Artifacts에서 내려받습니다.
-   - `shw-test-apk`: 휴대폰에 바로 설치해 보는 시험용 앱입니다.
+   - `shw-test-apk`는 CI 검사용 임시 서명을 사용합니다. 업데이트용 체험판은 아래 고정 서명 절차에서 나오는 `shw-preview.apk`입니다.
    - `shw-unsigned-aab`에는 미서명 `shw-release-unsigned.aab`, 상품 목록, SHA256SUMS가 들어 있습니다. AAB는 휴대폰에서 바로 설치할 수 없으며 구글 플레이 제출에는 업로드 키 서명이 필요합니다.
    - `shw-play-aab`는 아래의 업로드 키를 등록하고 수동 실행할 때 생성하는 서명된 `shw-release.aab`입니다. 두 빌드 모두 bundletool로 검증합니다.
 
@@ -52,24 +52,26 @@ cd android
 ./gradlew bundleRelease  # app/build/outputs/bundle/release/app-release.aab
 ```
 
+## 업데이트용 고정 서명
+
+같은 Android 실행에서 받은 미서명 AAB와 CI용 APK를 신뢰할 수 있는 작업공간에서 함께 서명합니다. 이 작업은 Play에 제출하지 않습니다.
+
+```sh
+npm run android:sign -- build/shw-release-unsigned.aab build/app-debug.apk signed-15
+```
+
+- 출력은 새 폴더를 지정합니다. 두 서명을 확인한 뒤 `shw-release.aab`, `shw-preview.apk`, 상품 목록과 해시를 배치합니다. 매 업데이트마다 이전 버전보다 높은 versionCode를 사용하세요.
+- 원본 `upload.p12`와 `upload.pass`는 정식 AAB 업로드용입니다. `preview.p12`와 `preview.pass`는 체험판 업데이트용입니다. 별칭은 각각 `upload`와 `preview`입니다. Google Play가 최종 사용자에게 배포할 앱 서명 키는 Play 앱 서명에서 관리합니다.
+- 서명 폴더는 저장소 밖의 `../work/shw-signing`입니다. 다른 경로는 `SHW_SIGNING_DIR`로 지정합니다. 작업공간이 바뀌면 소유자 전용 백업 두 곳에서 위 네 파일을 복원합니다. 폴더 권한은 700, 파일 권한은 600으로 설정합니다. 값 자체를 터미널에 붙여 넣거나 저장소에 넣지 마세요.
+- Python 3.9 이상과 JDK 21, Android SDK의 apksigner가 필요합니다. apksigner가 PATH에 없다면 `APKSIGNER_JAR`로 공식 jar 경로를 지정할 수 있습니다.
+- 두 인증서의 SHA-256 지문은 `android/signers.json`에 고정돼 있습니다. 누락되거나 일치하지 않으면 기존 키를 복구하세요. 작업을 통과시키려고 새 키를 만들거나 지문을 변경하면 업데이트가 끊길 수 있습니다.
+- PR 빌드에서는 비밀값을 사용하지 않습니다. GitHub 수동 AAB 서명은 소유자가 기존 업로드 키를 Actions의 비밀값으로 등록한 경우에만 사용합니다. `SHW_KEYSTORE_BASE64`는 기존 upload.p12의 Base64, `SHW_KEY_ALIAS`는 upload, `SHW_KEYSTORE_PASSWORD`와 `SHW_KEY_PASSWORD`는 해당 키의 비밀번호입니다. GitHub의 APK는 여전히 CI용입니다.
+
 ## 구글 플레이에 올리기 전에 직접 하실 일
 
 1. **구글 플레이 개발자 계정**을 만듭니다. 등록비 결제와 본인 확인이 있습니다.
-2. **업로드 키**를 만들어 안전한 곳에 보관합니다. 잃어버리면 구글에 재설정을 요청해야 합니다.
-
-   ```sh
-   keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-   ```
-
-3. 저장소 Settings → Secrets and variables → Actions에 **시크릿 네 개**를 등록합니다.
-
-   | 이름 | 값 |
-   | --- | --- |
-   | `SHW_KEYSTORE_BASE64` | `base64 -w0 upload.jks`의 결과 |
-   | `SHW_KEYSTORE_PASSWORD` | 키 저장소 비밀번호 |
-   | `SHW_KEY_ALIAS` | `upload` |
-   | `SHW_KEY_PASSWORD` | 키 비밀번호 |
-
+2. 서명된 AAB의 업로드 인증서를 확인합니다.
+3. Play 앱 서명을 설정합니다.
 4. 플레이 콘솔에서 **앱을 만들고 스토어 등록 정보**를 채웁니다. 앱 이름, 짧은 설명과 자세한 설명, 512×512 아이콘, 1024×500 대표 이미지, 휴대폰 화면 캡처 2장 이상이 필요합니다.
 5. **앱 콘텐츠 신고**를 합니다. 개인정보처리방침 주소, 광고 포함 여부, 콘텐츠 등급 설문, 타겟 연령층, 데이터 보안 양식입니다.
 6. **비공개 테스트**를 합니다. 새로 만든 개인 개발자 계정은 테스터 12명 이상이 14일 연속 참여한 뒤에야 정식 출시를 신청할 수 있습니다.
@@ -107,7 +109,7 @@ npm run build:app && npx cap sync ios
 
 ## 안드로이드 확장팩 체험판
 
-Android 작업의 `shw-test-apk` 파일을 내려받아 압축을 풀고 `app-debug.apk`를 설치합니다. 안드로이드 8 이상이 필요합니다. 앱 ID 끝에 `.preview`가 붙어 정식 앱과 저장 공간이 다릅니다. 앱을 제거하면 작품을 잃을 수 있으니 사진으로 먼저 보관하세요.
+일반 체험은 고정 서명된 `shw-preview.apk`를 설치합니다. 과거의 임시 서명 APK와는 덮어쓰기 호환이 되지 않습니다. 안드로이드 8 이상이 필요합니다. 앱 ID 끝에 `.preview`가 붙어 정식 앱과 저장 공간이 다릅니다. 앱을 제거하면 작품을 잃을 수 있으니 사진으로 먼저 보관하세요.
 
 처음 실행하면 기본 옷장 118종이 열립니다. 표지에서 **확장팩**을 누르고 원하는 팩을 고르거나 **모두 켜기**를 누르면 추가 아이템을 체험할 수 있습니다. **기본만**을 누르면 새로 고를 수 있는 아이템이 기본 구성으로 돌아갑니다. 기존 작품과 방에 놓은 아이템은 유지합니다. 이 설정은 기기 안에만 저장되며 구매 효력이 없습니다. 광고와 실제 결제는 포함하지 않습니다.
 
