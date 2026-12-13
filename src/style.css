@@ -781,3 +781,9 @@ output:not(:empty) {
   font: 700 19px/1 sans-serif;
   box-shadow: 0 2px 4px #63203e40;
 }
+
+.collections.outfits button {
+  padding-inline: clamp(7px, 2.5vw, 18px);
+  white-space: nowrap;
+  gap: 4px;
+}

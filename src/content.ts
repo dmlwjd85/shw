@@ -124,10 +124,19 @@ export const hatNames = [
 export const firstHat = 24;
 export const isHat = (n: number) =>
   n >= firstHat && n < firstHat + hatNames.length;
+export const longSkirts = [
+  "리본 블라우스와 데님 롱스커트",
+  "핑크 니트와 쉬폰 캉캉치마",
+  "네이비 세일러와 체크 롱스커트",
+  "민트 재킷과 데이지 롱스커트",
+  "라일락 별빛 롱드레스",
+  "하트 재킷과 블랙 플리츠",
+];
+export const firstLongSkirt = 32;
 export const counts = [
   2,
   hairNames.length,
-  32,
+  firstLongSkirt + longSkirts.length,
   16,
   32,
   pets.length,
@@ -161,7 +170,13 @@ export const looks = [
 export const collections = [
   { name: "아이돌", start: 20, count: 12 },
   { name: "드레스", start: 0, count: 20 },
+  { name: "긴치마", start: firstLongSkirt, count: longSkirts.length },
 ];
+export function collectionFor(outfit: number) {
+  return collections.findIndex(
+    ({ start, count }) => outfit >= start && outfit < start + count,
+  );
+}
 export function wardrobeIndex(tab: number, pos: number, collection: number) {
   if (tab === 2) return collections[collection].start + pos;
   if (tab === 1 || tab === 3 || tab === 4)

@@ -63,8 +63,15 @@ it("가벼운 바람이 멎으면 옷자락도 자연스럽게 멈춘다", () =>
   for (let i = 0; i < 120; i++) hem.step(0, 1 / 30);
   expect(Math.abs(hem.value)).toBeLessThan(0.001);
 });
-import { collections, wardrobeIndex, looks } from "./content";
-it("아이돌 코디와 드레스, 신발, 장식에 빠지거나 겹치는 번호가 없다", () => {
+import {
+  collectionFor,
+  firstLongSkirt,
+  longSkirts,
+  collections,
+  wardrobeIndex,
+  looks,
+} from "./content";
+it("아이돌 코디와 드레스, 긴치마, 신발, 장식에 빠지거나 겹치는 번호가 없다", () => {
   expect(looks).toHaveLength(collections[0].count);
   for (const tab of [1, 2, 3, 4]) {
     const ids = (tab === 2 ? collections : [{ count: counts[tab] }]).flatMap(
@@ -80,10 +87,11 @@ it("두 인형의 뒷머리와 앞머리 사이에 의상과 손을 그리고 �
   for (let a = 0; a < counts[0]; a++)
     for (let b = 0; b < counts[1]; b++)
       for (let n = 0; n < counts[2]; n++) {
-        const svg = art([a, b, n, n % counts[3], n, -1]);
+        const decoration = n % counts[4];
+        const svg = art([a, b, n, n % counts[3], decoration, -1]);
         expect(svg).not.toMatch(/undefined|NaN/);
         expect(svg).toMatch(/class="gown".*class="hands".*class="head"/s);
-        if (!isHat(n))
+        if (!isHat(decoration))
           expect(svg).toMatch(
             /class="back-hair".*class="gown".*class="head".*feFuncA/s,
           );
@@ -316,7 +324,7 @@ it("이전 작품은 기본 표정으로 열고 손에 든 소품 크기는 각 
   expect(page.held.scale).toEqual({});
 });
 it("크기 조절 후에도 손 그림을 추가하지 않고 모든 소품의 선택 영역을 맞춘다", () => {
-  for (const n of [3, 4, 20, 31])
+  for (let n = 0; n < counts[2]; n++)
     for (const prop of handheld) {
       const p = fresh(0);
       p.items[2] = n;
@@ -332,5 +340,75 @@ it("크기 조절 후에도 손 그림을 추가하지 않고 모든 소품의 �
       });
       expect(sizes[0]).toBeLessThan(sizes[1]);
       expect(sizes[1]).toBeLessThan(sizes[2]);
+    }
+});
+it("기존 작품 번호를 유지하고 긴치마의 밑단과 양손 위치를 복원한다", () => {
+  expect([0, 19, 20, 31].map(collectionFor)).toEqual([1, 1, 0, 0]);
+  expect(firstLongSkirt).toBe(32);
+  for (let i = 0; i < longSkirts.length; i++) {
+    const p = fresh(12);
+    const n = firstLongSkirt + i;
+    p.items[2] = n;
+    toggleGrip(p, 1);
+    toggleGrip(p, 0);
+    const restored = JSON.parse(JSON.stringify(save([], p)))[0];
+    const set = collectionFor(restored.items[2]);
+    expect(collections[set].name).toBe("긴치마");
+    expect(wardrobeIndex(2, i, set)).toBe(n);
+    const drawing = illustration(restored);
+    expect(drawing).toContain(asset("d" + n));
+    const thumb = art(p.items, 2);
+    const height = Number(thumb.match(/height="([\d.]+)"/)?.[1]);
+    expect(height).toBeGreaterThan(300);
+    expect(124 + height).toBeLessThan(460);
+    expect(drawing).toContain(asset("grip1_0"));
+    expect(drawing).toContain(asset("grip0_0"));
+  }
+});
+it("마이크 크기와 관계없이 어깨부터 손까지 같은 그림 한 장을 같은 위치에 둔다", () => {
+  for (let a = 0; a < 2; a++)
+    for (let n = 0; n < counts[2]; n++) {
+      const p = fresh(12);
+      p.items = [a, 4, n, 9, -1, -1];
+      toggleGrip(p, 1);
+      const placements = new Set<string>();
+      for (const step of [-2, -1, 0, 1, 2, 3]) {
+        p.held.scale = { bent: step };
+        const svg = illustration(p);
+        expect(svg).not.toContain(asset("arm" + a * 2));
+        const sprite = Array.from(
+          svg.matchAll(/<image [^>]+>/g),
+          (m) => m[0],
+        ).filter((tag) => tag.includes(asset("grip1_" + a)));
+        expect(sprite).toHaveLength(1);
+        placements.add(sprite[0]);
+      }
+      expect(placements.size).toBe(1);
+    }
+});
+it("모자나 헤어를 바꿔도 표정 그림의 가로세로 비율을 유지한다", () => {
+  for (const a of [0, 1])
+    for (let i = 0; i < counts[1] + hatNames.length; i++) {
+      const hat = i >= counts[1];
+      const thumb = art(
+        [a, hat ? 0 : i, 20, 8, hat ? firstHat + i - counts[1] : -1, -1],
+        0,
+        undefined,
+        "",
+        {},
+        1,
+      );
+      const scale = Number(
+        thumb.match(
+          /class="expression" transform="translate\([^)]+\) scale\(([\d.]+) 1\)/,
+        )?.[1],
+      );
+      const [w, h] = Array.from(
+        thumb.matchAll(/<image [^>]*width="([\d.]+)" height="([\d.]+)"/g),
+      )
+        .at(-1)!
+        .slice(1)
+        .map(Number);
+      expect((w * scale) / h).toBeCloseTo(300 / 368, 4);
     }
 });
