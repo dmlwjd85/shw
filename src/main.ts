@@ -70,6 +70,9 @@ import { animateBook, weather } from "./motion";
 import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
 import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
+import { createSpeaker, type Cue } from "./dialogue";
+import { mountBubble } from "./bubble";
+import { mountBgm } from "./bgm";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
   out = document.querySelector("output")!;
@@ -78,6 +81,12 @@ function toast(msg: string) {
   out.textContent = msg;
   clearTimeout(timer);
   timer = window.setTimeout(() => (out.textContent = ""), 4000);
+}
+const bubble = mountBubble();
+const speaker = createSpeaker();
+let lastActive = Date.now();
+function say(cue: Cue) {
+  bubble.show(speaker.say(cue));
 }
 const key = "shw.book.1";
 let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
@@ -374,6 +383,7 @@ function album() {
 }
 function render() {
   stopMotion();
+  if (screen === "room" || screen === "themes") bubble.hide();
   app.className = screen + " theme" + book.cover;
   if (screen === "room") {
     stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
@@ -418,6 +428,7 @@ function render() {
       Image: Photo,
     },
   });
+  bubble.reposition();
 }
 function go(to: Screen) {
   clearInterval(play);
@@ -466,6 +477,7 @@ function edit(page: Page) {
   future = [];
   draft();
   go("edit");
+  say({ type: "bg", n: page.bg });
 }
 function choose(i: number) {
   if (changing) {
@@ -473,6 +485,7 @@ function choose(i: number) {
     p.bg = i;
     draft();
     go("edit");
+    say({ type: "bg", n: i });
   } else edit(fresh(i));
 }
 function input(label: string, value: string, fn: (s: string) => void) {
@@ -492,28 +505,55 @@ function input(label: string, value: string, fn: (s: string) => void) {
 }
 function add(i: number, x?: number, y?: number) {
   snapshot();
+  let cue: Cue;
   if (tab === 4 && accessoryTab >= 4) {
     const slot = accessoryTab === 4 ? "glasses" : "bag";
     const worn = (p.worn ??= {});
-    if (worn[slot] === i) delete worn[slot];
-    else worn[slot] = i;
+    if (worn[slot] === i) {
+      delete worn[slot];
+      cue = { type: "item.off" };
+    } else {
+      worn[slot] = i;
+      cue = { type: slot };
+    }
     selected = -1;
   } else if (tab === 4 && accessoryTab === 3) {
     toggleGrip(p, i);
     const side = gripSide(i);
     selected = p.held[side] === undefined ? -1 : side;
+    cue =
+      p.held[side] === undefined
+        ? { type: "hold.release" }
+        : { type: "held", name: gripNames[i] };
   } else if (tab >= 4) {
     const kind =
       tab === 6 ? "st" : tab === 5 ? "pet" : accessoryTab ? "acc" : "prop";
     selected = place(p, kind, i, x, y);
+    cue =
+      tab === 5
+        ? { type: "pet", n: i }
+        : tab === 6 || accessoryTab === 1
+          ? { type: "decor" }
+          : accessoryTab === 2
+            ? { type: "hat" }
+            : { type: "prop" };
   } else {
     selected = -1;
     if (tab === 1 && isHat(p.items[4])) p.items[4] = -1;
     p.items[tab] = i;
     if (tab < 2) fitHead(p);
+    cue =
+      tab === 0
+        ? { type: "skin" }
+        : tab === 1
+          ? { type: "hair", name: hairNames[i] }
+          : tab === 2
+            ? { type: "outfit", collection: collectionFor(i) }
+            : { type: "shoes", boots: i >= 16 && i < 16 + boots.length };
   }
   draft();
   render();
+  say(cue);
 }
 // A quick tap after dragging can produce touchend without a click on mobile.
 // Activate once, only for a single tap released over the same sticker tool.
@@ -540,6 +580,12 @@ app.addEventListener(
 );
 app.addEventListener("click", async (e) => {
   const b = (e.target as Element).closest("button");
+  if (
+    !b &&
+    (e.target as Element).closest(".canvas,.cover .portrait") &&
+    !(e.target as Element).closest(".sticker,.hand-target")
+  )
+    return say({ type: "tap" });
   if (!b?.dataset.act || b.disabled) return;
   const [act, num] = b.dataset.act!.split(":"),
     i = Number(num);
@@ -630,13 +676,15 @@ app.addEventListener("click", async (e) => {
       p.held = {};
       selected = -1;
       draft();
-      break;
+      render();
+      return say({ type: "hold.release" });
     case "unhat":
       snapshot();
       p.items[4] = -1;
       selected = -1;
       draft();
-      break;
+      render();
+      return say({ type: "hat.off" });
     case "kind":
       tab = 4;
       accessoryTab = i;
@@ -658,7 +706,8 @@ app.addEventListener("click", async (e) => {
       p.face = i;
       selected = -1;
       draft();
-      break;
+      render();
+      return say({ type: "face", n: i });
     case "hand":
       selected = num === "bent" ? "bent" : "down";
       break;
@@ -666,7 +715,8 @@ app.addEventListener("click", async (e) => {
       return add(i);
     case "finish":
       draft();
-      return go("finish");
+      go("finish");
+      return say({ type: "finish" });
     case "edit":
       return go("edit");
     case "motion":
@@ -677,8 +727,9 @@ app.addEventListener("click", async (e) => {
         await download();
       } catch {
         toast("사진을 만들 수 없어요. 다시 시도해 주세요.");
+        return;
       }
-      return;
+      return say({ type: "png" });
     case "visit":
     case "save":
     case "next":
@@ -695,14 +746,16 @@ app.addEventListener("click", async (e) => {
         return go("room");
       }
       toast("작품집에 저장했어요!");
-      return go(act === "next" ? "themes" : "album");
+      go(act === "next" ? "themes" : "album");
+      return act === "next" ? undefined : say({ type: "save" });
     case "undo":
       future.push(p);
       p = past.pop()!;
       showSelection();
       selected = -1;
       draft();
-      break;
+      render();
+      return say({ type: "undo" });
     case "redo":
       past.push(p);
       p = future.pop()!;
@@ -730,7 +783,8 @@ app.addEventListener("click", async (e) => {
       selected = -1;
       showSelection();
       draft();
-      break;
+      render();
+      return say({ type: "shuffle" });
     case "done":
       selected = -1;
       break;
@@ -767,6 +821,33 @@ app.addEventListener("click", async (e) => {
   render();
 });
 render();
+// 처음 인사(처음 온 친구에게는 소개 인사), 그리고 한동안 가만히 있을 때 한마디.
+{
+  const seenKey = "shw.dialogue.1";
+  let first = true;
+  try {
+    first = !localStorage.getItem(seenKey);
+    localStorage.setItem(seenKey, "1");
+  } catch {
+    /* 저장이 안 되면 그냥 인사만 */
+  }
+  say({ type: "greet", first, hour: new Date().getHours() });
+}
+for (const type of ["pointerdown", "keydown"])
+  document.addEventListener(type, () => (lastActive = Date.now()), true);
+setInterval(() => {
+  if (
+    document.hidden ||
+    dialog.open ||
+    screen === "room" ||
+    screen === "themes" ||
+    Date.now() - lastActive < 25000
+  )
+    return;
+  lastActive = Date.now();
+  say({ type: "idle" });
+}, 5000);
+mountBgm();
 document.addEventListener("pointerdown", (e) => {
   if (
     screen !== "edit" ||

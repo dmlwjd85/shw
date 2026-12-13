@@ -583,3 +583,11 @@ main.room {
     transition: none;
   }
 }
+
+/* 아래 44px 는 배경음악 버튼 자리 */
+@media (max-width: 720px), (orientation: portrait) {
+  main.room {
+    height: calc(100dvh - 44px);
+    align-self: start;
+  }
+}
