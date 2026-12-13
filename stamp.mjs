@@ -1,8 +1,11 @@
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 const file = "dist/sw.js";
 const assets = readdirSync("dist", { recursive: true })
-  .filter((s) => s !== "assets" && s !== "sw.js" && !s.endsWith(".woff"))
+  .filter(
+    (s) =>
+      s !== "sw.js" && !s.endsWith(".woff") && statSync("dist/" + s).isFile(),
+  )
   .map((s) => "./" + s);
 const hash = createHash("sha256");
 for (const name of [...assets, "./sw.js"])

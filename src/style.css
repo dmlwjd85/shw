@@ -630,6 +630,7 @@ output:not(:empty) {
   cursor: pointer;
 }
 @media (max-width: 720px), (orientation: portrait) {
+  .stage article button[data-act="visit"],
   .stage article button[data-act="next"] {
     grid-column: 1/-1;
     max-width: 100%;

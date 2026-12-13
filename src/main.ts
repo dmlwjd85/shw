@@ -1,9 +1,11 @@
+import { mountRoom } from "./playroom";
 import "@fontsource/jua/korean.css";
 import "./style.css";
 import {
   createIcons,
   House,
   Music2,
+  Armchair,
   Pencil,
   BookOpen,
   Plus,
@@ -99,7 +101,8 @@ function persist() {
     return false;
   }
 }
-type Screen = "home" | "themes" | "edit" | "finish" | "album";
+let invite: string | undefined;
+type Screen = "room" | "home" | "themes" | "edit" | "finish" | "album";
 let screen: Screen = "home",
   p = book.draft || fresh(9),
   group = 0,
@@ -157,6 +160,7 @@ function cover() {
   return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
 ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
+${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
 ${btn("cover", "표지 꾸미기", "palette", "soft")}
 <footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer></article></section>`;
@@ -337,7 +341,7 @@ function finish() {
     header(btn("edit", "다시 꾸미기", "arrow-left"), title(), home()) +
     `<section class="stage">${scene(p, true)}<article><h2>나만의 한 장이 완성됐어요!</h2>
 ${btn("motion", motionOn ? "움직임 멈추기" : "살짝 움직이기", motionOn ? "pause" : "play", "soft")}
-${btn("rename", esc(p.title), "pencil", "link")}${btn("png", "사진 내려받기", "camera")}${btn("save", "작품집에 저장", "save")}${btn("next", "저장하고 다음 장", "chevron-right", "primary")}</article></section>`
+${btn("rename", esc(p.title), "pencil", "link")}${btn("png", "사진 내려받기", "camera")}${btn("save", "작품집에 저장", "save")}${btn("visit", "방에 데려가기", "armchair", "soft")}${btn("next", "저장하고 다음 장", "chevron-right", "primary")}</article></section>`
   );
 }
 function album() {
@@ -371,6 +375,11 @@ function album() {
 function render() {
   stopMotion();
   app.className = screen + " theme" + book.cover;
+  if (screen === "room") {
+    stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
+    invite = undefined;
+    return;
+  }
   app.innerHTML = { home: cover, themes, edit: editor, finish, album }[
     screen
   ]();
@@ -379,6 +388,7 @@ function render() {
     icons: {
       House,
       Music2,
+      Armchair,
       Pencil,
       BookOpen,
       Plus,
@@ -530,7 +540,7 @@ app.addEventListener(
 );
 app.addEventListener("click", async (e) => {
   const b = (e.target as Element).closest("button");
-  if (!b || b.disabled) return;
+  if (!b?.dataset.act || b.disabled) return;
   const [act, num] = b.dataset.act!.split(":"),
     i = Number(num);
   switch (act) {
@@ -561,6 +571,8 @@ app.addEventListener("click", async (e) => {
         b.disabled = false;
       }
       return;
+    case "room":
+      return go("room");
     case "album":
       index = 0;
       return go("album");
@@ -667,6 +679,7 @@ app.addEventListener("click", async (e) => {
         toast("사진을 만들 수 없어요. 다시 시도해 주세요.");
       }
       return;
+    case "visit":
     case "save":
     case "next":
       book.pages = save(book.pages, structuredClone(p));
@@ -677,6 +690,10 @@ app.addEventListener("click", async (e) => {
       }
       index = Math.floor(book.pages.findIndex((q) => q.id === p.id) / 2);
       changing = false;
+      if (act === "visit") {
+        invite = p.id;
+        return go("room");
+      }
       toast("작품집에 저장했어요!");
       return go(act === "next" ? "themes" : "album");
     case "undo":
