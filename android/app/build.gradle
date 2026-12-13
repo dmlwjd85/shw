@@ -7,6 +7,9 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// 광고 설정은 저장소 맨 위의 store.config.json 한 곳에 둔다. 앱 ID가 비어 있으면 구글의 시험용 앱 ID를 쓴다.
+def storeConfig = new groovy.json.JsonSlurper().parse(rootProject.file('../store.config.json'))
+
 android {
     namespace = "io.github.dmlwjd85.shw"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -17,6 +20,7 @@ android {
         versionCode Integer.parseInt((project.findProperty('shwVersionCode') ?: '1').toString())
         versionName((project.findProperty('shwVersionName') ?: '1.0.0').toString())
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders = [admobAppId: storeConfig.admobAppId ?: 'ca-app-pub-3940256099942544~3347511713']
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61

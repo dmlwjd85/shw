@@ -36,6 +36,10 @@ jobs:
       - name: Check GitHub Pages base path
         run: grep -q '/shw/' dist/index.html
 
+      # 광고, 결제 같은 스토어 앱 전용 코드는 웹 배포에 들어가지 않아야 한다.
+      - name: Check web build has no store app code
+        run: "! grep -rqi 'capacitor' dist/assets"
+
       - name: Build store app bundle
         run: npm run build:app
 
