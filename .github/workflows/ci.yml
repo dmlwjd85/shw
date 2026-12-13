@@ -35,3 +35,9 @@ jobs:
 
       - name: Check GitHub Pages base path
         run: grep -q '/shw/' dist/index.html
+
+      - name: Build store app bundle
+        run: npm run build:app
+
+      - name: Check store app paths
+        run: "! grep -q '/shw/' dist-app/index.html && ! grep -q 'viewport-fit=cover' dist-app/index.html"
