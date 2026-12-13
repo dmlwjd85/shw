@@ -20,6 +20,8 @@ export const songs = [
 export const bgmKey = "shw.bgm.1";
 /** 효과음(말 건네는 멜로디 등)보다 작게 */
 export const bgmLevel = 0.2;
+/** 인형 목소리가 나는 동안 배경음악에 곱하는 비율 */
+export const duckRatio = 0.3;
 export type Prefs = { song: number; on: boolean; chimes: boolean };
 type Store = Pick<Storage, "getItem" | "setItem">;
 
@@ -63,6 +65,18 @@ export function mountBgm(host: HTMLElement = document.body) {
     level: GainNode;
   } | null = null;
   let token = 0;
+  // 인형 목소리가 나는 동안 음악을 낮춘다.
+  let ducked = false;
+  const target = () => bgmLevel * (ducked ? duckRatio : 1);
+  function duck(on: boolean) {
+    ducked = on;
+    if (!playing || !ctx) return;
+    const g = playing.level.gain,
+      t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(target(), t + (on ? 0.15 : 0.6));
+  }
   const decoded = new Map<number, Promise<AudioBuffer>>();
   const url = (i: number) => import.meta.env.BASE_URL + "bgm/" + songs[i].file;
 
@@ -117,7 +131,7 @@ export function mountBgm(host: HTMLElement = document.body) {
       const level = ctx.createGain();
       const t = ctx.currentTime;
       level.gain.setValueAtTime(0, t);
-      level.gain.linearRampToValueAtTime(bgmLevel, t + 1.4);
+      level.gain.linearRampToValueAtTime(target(), t + 1.4);
       source.connect(level).connect(ctx.destination);
       source.start(t);
       playing = { song: want, source, level };
@@ -234,5 +248,5 @@ export function mountBgm(host: HTMLElement = document.body) {
       menu.setAttribute("aria-expanded", "false");
     }
   });
-  return { prefs, sync, chime };
+  return { prefs, sync, chime, duck, box, ctx: () => ctx };
 }

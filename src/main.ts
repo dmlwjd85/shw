@@ -73,6 +73,7 @@ import { install, update, installed } from "./pwa";
 import { createSpeaker, type Cue } from "./dialogue";
 import { mountBubble } from "./bubble";
 import { mountBgm } from "./bgm";
+import { mountVoice, voiceDelay } from "./voice";
 const app = document.querySelector<HTMLElement>("#app")!,
   dialog = document.querySelector("dialog")!,
   out = document.querySelector("output")!;
@@ -84,10 +85,15 @@ function toast(msg: string) {
 }
 const audio = mountBgm();
 const bubble = mountBubble();
+const voice = mountVoice(audio);
 const speaker = createSpeaker();
 let lastActive = Date.now();
 function say(cue: Cue, target?: Element) {
-  if (bubble.show(speaker.say(cue), target)) audio.chime(cue.type);
+  const text = speaker.say(cue);
+  if (bubble.show(text, target)) {
+    audio.chime(cue.type);
+    void voice.play(text, voiceDelay(audio.prefs.chimes));
+  } else voice.stop();
 }
 const key = "shw.book.1";
 let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
@@ -385,6 +391,7 @@ function album() {
 function render() {
   stopMotion();
   bubble.hide();
+  voice.stop();
   app.className = screen + " theme" + book.cover;
   if (screen === "room") {
     stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
