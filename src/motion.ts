@@ -20,6 +20,7 @@ function illustrate(root: HTMLElement) {
   const hairLayers = svg.querySelectorAll<SVGGElement>(".head,.back-hair");
   const fitted = svg.querySelectorAll<SVGGElement>(".fitted");
   const gown = svg.querySelector<SVGGElement>(".gown")!;
+  const carried = svg.querySelector<SVGGElement>(".carried");
   const breathing = svg.querySelector<SVGGElement>(".breathe")!;
   const hair = new Spring(5),
     silk = new Spring(3.2);
@@ -60,7 +61,9 @@ function illustrate(root: HTMLElement) {
       piece.setAttribute("transform", lift + " " + tilt),
     );
     hairLayers.forEach((head) => head.setAttribute("transform", tilt));
-    gown.setAttribute("transform", `rotate(${-0.85 * hem} 160 146)`);
+    const drape = `rotate(${-0.85 * hem} 160 146)`;
+    gown.setAttribute("transform", drape);
+    carried?.setAttribute("transform", drape);
     glints.forEach((star, i) =>
       star.setAttribute(
         "opacity",

@@ -10,6 +10,9 @@ import {
   hatNames,
   headDecor,
   firstHat,
+  toggleGrip,
+  gripSide,
+  handheld,
 } from "./content";
 import { art, asset } from "./doll";
 it("새 페이지는 추가하고 편집은 원래 자리를 유지한다", () => {
@@ -220,4 +223,45 @@ it("예전 작품의 착용 모자를 세트로 바꾸고 배경에 놓은 스�
   place(p, "acc", 22);
   expect(p.items[4]).toBe(-1);
   expect(p.stickers.at(-1)).toMatchObject({ n: 22, fitted: true });
+});
+it("한 손씩 바꾸고 내려놓아도 반대 손의 소품과 기존 스티커를 보존한다", () => {
+  const page = fresh(12);
+  unpack(page);
+  place(page, "prop", 1, 75, 50);
+  const old = structuredClone(page.stickers);
+  toggleGrip(page, 1);
+  toggleGrip(page, 0);
+  expect(page.held).toEqual({ bent: 1, down: 0 });
+  toggleGrip(page, 4);
+  expect(page.held).toEqual({ bent: 1, down: 4 });
+  toggleGrip(page, 1);
+  expect(page.held).toEqual({ down: 4 });
+  toggleGrip(page, 7);
+  expect(page.held).toEqual({ down: 4 });
+  expect(page.stickers).toEqual(old);
+  const restored = JSON.parse(JSON.stringify(save([], page)))[0];
+  expect(illustration(restored)).toContain(asset("grip4_0"));
+  delete restored.held;
+  expect(illustration(restored)).toContain(asset("arm1"));
+});
+it("각 인형과 의상에 손을 포함한 소품 그림을 한 번만 입힌다", () => {
+  for (let a = 0; a < 2; a++)
+    for (let n = 0; n < counts[2]; n++)
+      for (const prop of handheld) {
+        const p = fresh(12);
+        p.items = [a, 1, n, 8, 24, -1];
+        toggleGrip(p, prop);
+        const svg = illustration(p);
+        const side = gripSide(prop);
+        expect(svg.split(asset("grip" + prop + "_" + a))).toHaveLength(2);
+        expect(svg).not.toContain(asset("prop" + prop));
+        expect(svg).not.toMatch(/NaN|undefined/);
+        if (n >= 20)
+          expect(svg).not.toContain(
+            asset("arm" + (a * 2 + Number(side === "down"))),
+          );
+        else expect(svg).toContain(side === "down" ? "wristR" : "wristL");
+        if (side === "bent")
+          expect(svg).toMatch(/class="head".*class="carried"/s);
+      }
 });
