@@ -7,6 +7,8 @@ on:
   pull_request:
     paths:
       - android/**
+      - src/**
+      - .github/scripts/smoke.sh
       - capacitor.config.json
       - package.json
       - package-lock.json
@@ -54,8 +56,8 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Build store app bundle
-        run: npm run build:app
+      - name: Build preview with local pack selection
+        run: VITE_PACK_PREVIEW=1 npm run build:app
 
       - name: Copy the bundle into the Android project
         run: npx cap sync android
@@ -70,6 +72,11 @@ jobs:
           name: shw-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Rebuild without the preview selector
+        run: |
+          npm run android:sync
+          ! grep -r -F 'shw.preview.packs' dist-app/assets/*.js
 
       - name: Restore upload key
         if: env.HAS_KEYSTORE == 'true' && github.event_name == 'workflow_dispatch'
@@ -95,3 +102,35 @@ jobs:
           name: shw-play-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: shw-test-apk
+          path: apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check preview on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash .github/scripts/smoke.sh
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shw-smoke
+          path: smoke
+          if-no-files-found: ignore

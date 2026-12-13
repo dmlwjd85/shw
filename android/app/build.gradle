@@ -36,6 +36,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            applicationIdSuffix ".preview"
+            versionNameSuffix "-preview"
+        }
         release {
             if (keystoreFile) {
                 signingConfig signingConfigs.release
