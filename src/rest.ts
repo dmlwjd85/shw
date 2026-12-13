@@ -22,8 +22,8 @@ export function restingDoll(page: Page, p: Piece) {
       (chair
         ? image("piece28", 0, 142, 350, 308)
         : image("piece8", 0, 52, 538, 410)) +
-        `<ellipse cx="${x}" cy="${chair ? 350 : 315}" rx="91" ry="25" fill="#5c3247" opacity=".16"/>
-   <g transform="translate(${x} ${chair ? 42 : 12}) scale(${chair ? 0.92 : 1.02}) translate(-160 0)">${doll}</g>`,
+        `<ellipse cx="${x}" cy="${chair ? 331 : 307}" rx="91" ry="25" fill="#5c3247" opacity=".16"/>
+   <g transform="translate(${x} ${chair ? 60 : 17}) scale(${chair ? 0.92 : 1.02}) translate(-160 0)">${doll}</g>`,
     );
   }
   const bed = !!p.support;

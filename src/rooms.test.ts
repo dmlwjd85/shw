@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { fresh } from "./content";
+import { counts, firstHat, fresh } from "./content";
 import { asset } from "./doll";
 import {
   actor,
@@ -171,5 +171,34 @@ it("빈 방에서도 쉴 수 있고 일어난 뒤 원래 가방과 손 소품이
     const drawing = guest(page, row[0].pose);
     expect(drawing.includes(asset("bag2"))).toBe(!pose);
     expect(drawing.includes(asset("grip1_0"))).toBe(!pose);
+  }
+});
+it("누울 때만 양쪽 눈을 감고 일어나면 원래 표정과 안경이 돌아온다", () => {
+  const page = fresh(0);
+  page.face = 2;
+  page.worn = { glasses: 3 };
+  for (const skin of [0, 1])
+    for (let i = 0; i < 24; i++) {
+      page.items[0] = skin;
+      page.items[1] = i % 16;
+      page.items[4] = i < 16 ? -1 : firstHat + i - 16;
+      const rest = guest(page, "lie");
+      expect(rest).toContain("sleeping-eyes");
+      expect(rest).not.toContain("spectacles");
+      const awake = guest(page);
+      expect(awake).not.toContain("sleeping-eyes");
+      expect(awake).toContain("spectacles");
+      expect(awake).toContain(asset(skin ? "face6" : "face1"));
+    }
+});
+it("앉을 때 모든 옷의 무릎선을 잡고 서면 원래 옷으로 돌아온다", () => {
+  const page = fresh(0);
+  for (let i = 0; i < counts[2]; i++) {
+    page.items[2] = i;
+    page.items[3] = i % counts[3];
+    const sitting = guest(page, "sit");
+    expect(sitting).toContain("kneecap");
+    expect(sitting).not.toMatch(/NaN|undefined|Infinity|sleeping-eyes/);
+    expect(guest(page)).not.toContain("kneecap");
   }
 });

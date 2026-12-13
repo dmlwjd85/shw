@@ -219,9 +219,8 @@ const features = [
   ],
 ];
 function expression(a: number, portrait: number, face: number) {
-  // Keep the original mouth and jaw while the doll rests.
   const rest = face === -1;
-  if (rest) face = 4;
+  if (rest) face = 1;
   if (!face || !faces[face]) return "";
   const id = "portrait" + serial++;
   const [cx, eye, width] = features[a][portrait];
@@ -233,9 +232,21 @@ function expression(a: number, portrait: number, face: number) {
   return `<g class="expression" transform="translate(${cx} ${cy}) scale(${width / 60} 1)">
   <defs><filter id="${id}soft"><feGaussianBlur stdDeviation="1.45"/></filter>
   <mask id="${id}" maskUnits="userSpaceOnUse" x="-34" y="-16" width="68" height="48" style="mask-type:alpha">
-  <path fill="white" filter="url(#${id}soft)" d="${rest ? "M-28 -9 Q-17 -15 -5 -8 Q0 -5 5 -8 Q17 -15 28 -9 L28 6 Q16 14 0 7 Q-16 14 -28 6Z" : `M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z`}"/>
+  <path fill="white" filter="url(#${id}soft)" d="${rest ? "M-28 -8 Q-17 -15 -5 -8 Q0 -5 5 -8 Q17 -15 28 -8 L28 6 Q25 11 16 13 L12 22 Q0 26 -12 22 L-16 13 Q-25 11 -28 6Z" : `M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z`}"/>
   </mask></defs>
-  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}</g></g>`;
+  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}${rest ? sleepingEyes(id, a) : ""}</g></g>`;
+}
+
+function sleepingEyes(id: string, tan: number) {
+  // A separate, relaxed eyelid with tapered lashes on each side of the nose.
+  const lid = `<ellipse cx="16" cy=".4" rx="15.5" ry="11.5" fill="url(#${id}lid)"/>
+    <path d="M6 1Q14 -5 23 0Q15 -3.8 6 1" fill="#853333" opacity=".33"/>
+    <path d="M6 2Q15 6.6 24 .2Q23.2 1.7 22.4 2.2Q24 2 25.4 1Q24.4 2.5 21.7 3.2C17 6.6 9.5 6.4 6 2Z" fill="#49202a"/>
+    <path d="M18 4Q20 4.4 22.6 3.8M16 4.8Q18.2 5.9 20.3 5.3M13.8 5.2L16.3 6.3" fill="none" stroke="#5c2b2f" stroke-width=".55" stroke-linecap="round"/>`;
+  return `<g class="sleeping-eyes"><defs><radialGradient id="${id}lid">
+    <stop stop-color="${tan ? "#d59171" : "#f9cfc4"}"/><stop offset=".69" stop-color="${tan ? "#db9878" : "#fbd9d1"}"/>
+    <stop offset="1" stop-color="${tan ? "#da9476" : "#ffe0d4"}" stop-opacity="0"/>
+   </radialGradient></defs>${lid}<g transform="scale(-1 1)">${lid}</g></g>`;
 }
 // Front locks follow one shoulder. The neck and collar cover the back layer.
 function everydayHead(a: number, b: number, e: number, face: number) {
@@ -799,6 +810,51 @@ export function backdrop(bg: number) {
   const [r, g, b] = light[bg];
   return `rgba(${r},${g},${b},${bg === 12 ? 0.025 : 0.045})`;
 }
+// The upper body stays upright. The lap projects to the side, rounds
+// over the knees, and hangs back towards the ankles on long skirts.
+function foldedSkirt(id: string, clothes: string, hem: number, maxi: boolean) {
+  const end = maxi ? hem : Math.max(hem, 325);
+  const folds = [
+    [0, 0, 0],
+    [221, 221, 0],
+    [244, 240, -7],
+    [maxi ? 289 : 280, 261, -32],
+    [maxi ? 302 : 294, 268, -37],
+    [maxi ? 315 : 311, 277, -39],
+    [end, maxi ? 382 : 292, maxi ? -12 : -35],
+    [end + 45, maxi ? 418 : 318, maxi ? -3 : -28],
+  ];
+  const stripes = folds
+    .slice(1)
+    .map(([sy, y, x], i) => {
+      const [start, top, left] = folds[i];
+      const transform = `translate(${left} ${top}) matrix(1 0 ${(x - left) / (sy - start)} ${(y - top) / (sy - start)} 0 0) translate(0 ${-start})`;
+      return clipped(
+        id + "fold" + i,
+        `M0 ${top - 0.7}H320V${y + 0.7}H0Z`,
+        `<use href="#${id}fabric" transform="${transform}"/>`,
+      );
+    })
+    .join("");
+  return `<defs><g id="${id}fabric">${clothes}</g>
+   <radialGradient id="${id}kneecap">
+     <stop stop-color="#fffbea" stop-opacity=".48"/>
+     <stop offset="1" stop-color="#fffcea" stop-opacity="0"/>
+   </radialGradient>
+   <radialGradient id="${id}crease">
+     <stop stop-color="#361735" stop-opacity=".36"/>
+     <stop offset="1" stop-color="#361735" stop-opacity="0"/>
+   </radialGradient>
+ </defs>${stripes}
+ <ellipse cx="146" cy="244" rx="45" ry="11" fill="url(#${id}crease)" transform="rotate(7 146 244)"/>
+ ${[102, 136]
+   .map(
+     (x, i) => `<g transform="translate(${x} ${266 + i * 3}) rotate(6)">
+ <ellipse rx="27" ry="16" fill="url(#${id}kneecap)"/>
+ <ellipse cy="14" rx="24" ry="7" fill="url(#${id}crease)"/></g>`,
+   )
+   .join("")}`;
+}
 export function art(
   items: number[],
   part = -1,
@@ -869,48 +925,24 @@ export function art(
   const hair = head(a, b, e, face, held.bent !== undefined);
   const align = (part: string) =>
     part ? `<g transform="translate(0 ${headDrop})">${part}</g>` : "";
-  // Carry the raised grip in front of long curls while keeping its motion
-  // attached to the sleeve. The open hand stays underneath the hair.
-  // Seated knees project towards the viewer. Tuck the feet under the
-  // knees and fold only the long skirt below the lap, leaving cuffs intact.
   const maxi = n >= firstLongSkirt && n < firstSeasonal;
-  const seatedDress =
-    sitting && maxi
-      ? clipped(id + "bodice", "M0 0H320V276H0Z", dress) +
-        clipped(
-          id + "lap",
-          "M0 275.8H320V500H0Z",
-          `<g transform="translate(0 276) scale(1 ${1 - 63 / (hem - 276)}) translate(0 -276)">${dress}</g>`,
-        )
-      : dress;
   const bag = bagLayers(worn.bag, n);
   const layers = stage
     ? {
-        base: seatedDress + neckline(id, n) + bag.front,
+        base: dress + neckline(id, n) + bag.front,
         front: hands(id, fit, a, held),
       }
     : shortSleeves(id, n, a, fit, held, bag.front);
   const carry = held.bent !== undefined;
 
   const glasses = spectacles(a, isHat(e) ? 16 + e - firstHat : b, worn.glasses);
-  const lap = sitting
-    ? `<defs>
-    <linearGradient id="${id}lapShade" gradientUnits="userSpaceOnUse" x1="0" y1="247" x2="0" y2="337">
-      <stop stop-color="#441a34" stop-opacity="0"/><stop offset=".17" stop-color="#441a34" stop-opacity=".19"/>
-      <stop offset=".47" stop-color="white" stop-opacity=".15"/><stop offset=".67" stop-color="white" stop-opacity=".3"/>
-      <stop offset=".76" stop-color="#51223c" stop-opacity=".21"/><stop offset="1" stop-color="#51223c" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="${id}lapFade"><stop offset=".55" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-    <mask id="${id}kneesMask"><ellipse cx="151" cy="292" rx="64" ry="54" fill="url(#${id}lapFade)"/></mask>
-  </defs>
-  <path d="M85 248Q155 234 227 248L212 335Q167 326 145 339Q121 330 86 339Z" fill="url(#${id}lapShade)" mask="url(#${id}kneesMask)"/>`
-    : "";
-  const outfit = `<g class="gown">${layers.base}${lap}${carry ? "" : layers.front}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+  const clothes = layers.base + (carry ? "" : layers.front);
+  const outfit = `<g class="gown">${sitting ? foldedSkirt(id, clothes, hem, maxi) : clothes}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
   const legs = sitting
     ? clipped(
         id + "knees",
         "M0 255H320V480H0Z",
-        `<g transform="rotate(-13 156 309) translate(1 -66)">${shoes(d, maxi ? hem : hem + 63)}</g>`,
+        `<g transform="translate(119 291) rotate(-18) scale(1.12 .88) translate(-154 -330)">${shoes(d, maxi ? 428 : 324)}</g>`,
       )
     : shoes(d, hem);
   const figure =
