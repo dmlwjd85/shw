@@ -39,4 +39,6 @@ npm run build:app      # 앱용 화면 묶음(dist-app)
 npm run android:sync   # 묶음을 android/에 복사 (Node.js 24 필요)
 ```
 
+스토어 앱에는 시리즈(Vol.1 무료, Vol.2~5 구매)와 표지 화면 아래 배너 광고가 있습니다. 웹에는 없습니다.
+
 GitHub Actions의 Android 워크플로가 시험용 APK와 스토어 제출용 AAB를 만듭니다. 출시 순서와 직접 준비할 것은 [docs/store.md](docs/store.md)에 있습니다.

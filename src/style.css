@@ -11,6 +11,8 @@
 body {
   margin: 0;
   min-height: 100dvh;
+  /* --ad: 스토어 앱의 표지 화면 아래 광고 배너 높이. 웹에는 값이 없다. */
+  padding-bottom: var(--ad, 0px);
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #ffe6ec, #fff5ee 48%, #eee6ff);
@@ -20,7 +22,7 @@ main {
   --paper: #fffbf4;
   background: var(--paper);
   width: min(1160px, 96vw);
-  height: min(890px, 94dvh);
+  height: min(890px, 94dvh - var(--ad, 0px));
   min-height: 590px;
   border-radius: 34px;
   box-shadow:
@@ -401,7 +403,7 @@ input {
 }
 output:not(:empty) {
   position: fixed;
-  bottom: 6%;
+  bottom: calc(6% + var(--ad, 0px));
   left: 50%;
   transform: translateX(-50%);
   background: #46273ff2;
@@ -436,7 +438,7 @@ output:not(:empty) {
     width: 100%;
     min-height: 675px;
     /* 아래 44px 는 배경음악 버튼 자리 */
-    height: calc(100dvh - 44px);
+    height: calc(100dvh - 44px - var(--ad, 0px));
     align-self: start;
     border-radius: 0;
     padding: 10px;
@@ -964,7 +966,7 @@ output:not(:empty) {
   --pink: #d63871;
   position: fixed;
   right: 6px;
-  bottom: 6px;
+  bottom: calc(6px + var(--ad, 0px));
   z-index: 15;
   display: flex;
   flex-wrap: wrap;
@@ -1029,4 +1031,40 @@ output:not(:empty) {
 .bgm .bubble-sound[aria-pressed="false"] {
   background: #fffaf6;
   color: #725d6a;
+}
+/* 시리즈 책장 (스토어 앱) */
+.shelf {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-content: start;
+  gap: 14px;
+  padding: 6px;
+}
+.shelf article {
+  flex: none;
+  gap: 10px;
+  padding: 18px 12px;
+  background: #fff;
+  border: 1px solid #f6d6db;
+  border-radius: 20px;
+}
+.shelf h2 {
+  margin: 0;
+  font-size: 22px;
+  text-align: center;
+}
+.shelf p {
+  margin: 0;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  color: #9b8a93;
+}
+.shelf article > button {
+  min-height: 46px;
+  font-size: 18px;
 }

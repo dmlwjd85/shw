@@ -2,16 +2,19 @@ name: Android
 
 # 구글 플레이용 안드로이드 앱을 만든다.
 # - PR에서 앱 구조가 바뀌면 빌드가 되는지 확인하고 시험용 APK를 남긴다.
+# - 시험용 APK를 에뮬레이터에서 실행해 죽지 않는지 확인하고 표지 화면을 찍어 둔다.
 # - Actions 탭에서 직접 실행하면 시험용 APK와, 업로드 키가 등록돼 있을 때 스토어 제출용 AAB를 만든다.
 on:
   pull_request:
     paths:
       - android/**
       - capacitor.config.json
+      - store.config.json
       - package.json
       - package-lock.json
       - vite.config.ts
       - .github/workflows/android.yml
+      - .github/scripts/smoke.sh
   workflow_dispatch:
     inputs:
       version_name:
@@ -95,3 +98,27 @@ jobs:
           name: shw-play-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+
+      # 에뮬레이터에서 앱을 실제로 띄워 본다. 결제는 스토어에 올린 뒤에만 시험할 수 있어 여기서는 보지 않는다.
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the app on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/smoke.sh
+
+      - name: Upload emulator screenshot and log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shw-smoke
+          path: smoke
+          if-no-files-found: ignore

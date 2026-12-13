@@ -71,6 +71,15 @@ import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
 import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
 import { isApp } from "./platform";
+import {
+  volumes,
+  bookKey,
+  ownedVolumes,
+  canBuy,
+  forSale,
+  parseOwned,
+  startVolume,
+} from "./volumes";
 import { createSpeaker, type Cue } from "./dialogue";
 import { mountBubble } from "./bubble";
 import { mountBgm } from "./bgm";
@@ -83,7 +92,17 @@ function toast(msg: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (out.textContent = ""), 4000);
 }
-if (isApp) void import("./native").then((m) => m.mountBackButton(dialog));
+// 스토어 앱에서만 쓰는 모듈. 빌드 때 정해지는 값으로 바로 갈라서 웹 빌드에는 들어가지 않게 한다.
+const device =
+  import.meta.env.MODE === "app"
+    ? {
+        native: () => import("./native"),
+        photo: () => import("./photo"),
+        store: () => import("./store"),
+        ads: () => import("./ads"),
+      }
+    : undefined;
+void device?.native().then((m) => m.mountBackButton(dialog));
 const audio = mountBgm();
 const bubble = mountBubble();
 const speaker = createSpeaker();
@@ -91,22 +110,40 @@ let lastActive = Date.now();
 function say(cue: Cue, target?: Element) {
   if (bubble.show(speaker.say(cue), target)) audio.chime(cue.type);
 }
-const key = "shw.book.1";
-let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
-  name: "별빛 옷장",
-  cover: 0,
-  pages: [],
-};
-try {
-  book = JSON.parse(localStorage.getItem(key) || "null") || book;
-  book.pages.forEach(fitHead);
-  if (book.draft) fitHead(book.draft);
-} catch {
-  toast("저장 공간을 확인해 주세요.");
+type Book = { name: string; cover: number; pages: Page[]; draft?: Page };
+// 시리즈는 스토어 앱에만 있다. 가진 권마다 스티커북이 따로 저장되고,
+// 구매 기록은 기기에 적어 두었다가 스토어에서 다시 확인한다.
+const ownedKey = "shw.owned",
+  volumeKey = "shw.volume";
+function stored(k: string) {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
 }
+let owned = ownedVolumes(isApp ? parseOwned(stored(ownedKey)) : []),
+  volume = startVolume(stored(volumeKey), owned),
+  prices: Record<string, string> = {};
+function load(id: number) {
+  let b: Book = {
+    name: volumes.find((v) => v.id === id)!.name,
+    cover: 0,
+    pages: [],
+  };
+  try {
+    b = JSON.parse(localStorage.getItem(bookKey(id)) || "null") || b;
+    b.pages.forEach(fitHead);
+    if (b.draft) fitHead(b.draft);
+  } catch {
+    toast("저장 공간을 확인해 주세요.");
+  }
+  return b;
+}
+let book = load(volume);
 function persist() {
   try {
-    localStorage.setItem(key, JSON.stringify(book));
+    localStorage.setItem(bookKey(volume), JSON.stringify(book));
     return true;
   } catch {
     toast("저장하지 못했어요. 기기 저장 공간을 확인해 주세요.");
@@ -114,7 +151,14 @@ function persist() {
   }
 }
 let invite: string | undefined;
-type Screen = "room" | "home" | "themes" | "edit" | "finish" | "album";
+type Screen =
+  | "room"
+  | "home"
+  | "themes"
+  | "edit"
+  | "finish"
+  | "album"
+  | "shelf";
 let screen: Screen = "home",
   p = book.draft || fresh(9),
   group = 0,
@@ -169,12 +213,13 @@ function scene(page: Page, animate = false) {
   return `<div class="scene" style="background-image:${bg(page.bg)}">${motionOn ? weather(page.bg) : ""}<div class="canvas" ${animate && motionOn ? "data-live" : ""}>${graphic}</div></div>`;
 }
 function cover() {
-  return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
+  return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>${volume > 1 ? `Vol.${volume} · ` : ""}나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
 ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
 ${btn("cover", "표지 꾸미기", "palette", "soft")}
+${isApp ? btn("shelf", "시리즈", "gift", "soft") : ""}
 ${isApp ? "" : `<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer>`}</article></section>`;
 }
 function themes() {
@@ -384,18 +429,50 @@ function album() {
     btn("new", "새 페이지", "plus", "primary")
   );
 }
+// 시리즈 책장(스토어 앱). 가진 권은 펼치고, 준비된 유료 권은 스토어 가격으로 산다.
+function shelf() {
+  return (
+    header(home(), "시리즈", btn("restore", "구매 복원", "refresh-cw")) +
+    `<section class="shelf">${volumes
+      .map(
+        (v) =>
+          `<article><small>Vol.${v.id}</small><h2>${esc(v.name)}</h2>${
+            owned.has(v.id)
+              ? btn(
+                  "volume:" + v.id,
+                  v.id === volume ? "펼쳐 둔 책" : "펼치기",
+                  "book-open",
+                  "primary",
+                  "",
+                  v.id === volume,
+                )
+              : canBuy(v, owned)
+                ? btn("buy:" + v.id, esc(prices[v.product!] ?? "구매"))
+                : "<p>준비 중</p>"
+          }</article>`,
+      )
+      .join("")}</section>`
+  );
+}
 function render() {
   stopMotion();
   bubble.hide();
+  // 광고는 스토어 앱의 표지 화면 아래에만 둔다.
+  void device?.ads().then((m) => m.banner(screen === "home"));
   app.className = screen + " theme" + book.cover;
   if (screen === "room") {
     stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
     invite = undefined;
     return;
   }
-  app.innerHTML = { home: cover, themes, edit: editor, finish, album }[
-    screen
-  ]();
+  app.innerHTML = {
+    home: cover,
+    themes,
+    edit: editor,
+    finish,
+    album,
+    shelf,
+  }[screen]();
   stopMotion = animateBook(app);
   createIcons({
     icons: {
@@ -442,6 +519,54 @@ function go(to: Screen) {
 function draft() {
   book.draft = p;
   persist();
+}
+function openVolume(id: number) {
+  volume = id;
+  book = load(id);
+  p = book.draft || fresh(9);
+  past = [];
+  future = [];
+  try {
+    localStorage.setItem(volumeKey, String(id));
+  } catch {
+    /* 저장이 안 되면 다음에 1권부터 열릴 뿐이다 */
+  }
+  go("home");
+}
+function setOwned(products: string[]) {
+  owned = ownedVolumes(products);
+  try {
+    localStorage.setItem(ownedKey, JSON.stringify(products));
+  } catch {
+    /* 다음에 스토어에서 다시 확인한다 */
+  }
+  if (!owned.has(volume)) openVolume(1);
+}
+// 스토어에 구매 내역과 가격을 물어본다. 연결이 안 되면 기기에 적어 둔 기록을 그대로 쓴다.
+async function syncStore(tell = false) {
+  try {
+    const store = await device!.store();
+    setOwned(await store.purchased());
+    prices = await store.prices(forSale());
+    if (tell) toast("구매 내역을 다시 불러왔어요.");
+  } catch {
+    if (tell) toast("연결을 확인하고 다시 시도해 주세요.");
+  }
+  if (screen === "shelf") render();
+}
+async function purchase(id: number) {
+  const v = volumes.find((x) => x.id === id);
+  if (!v || !canBuy(v, owned)) return;
+  try {
+    const store = await device!.store();
+    if (!(await store.buy(v.product!)))
+      return toast("결제가 끝나면 책이 열려요.");
+    setOwned([...new Set([...parseOwned(stored(ownedKey)), v.product!])]);
+    openVolume(v.id);
+    toast("새 스티커북이 생겼어요!");
+  } catch {
+    toast("구매를 마치지 못했어요.");
+  }
 }
 function randomShoes(set: number) {
   const choices = collections[set].shoes;
@@ -504,6 +629,15 @@ function input(label: string, value: string, fn: (s: string) => void) {
   };
   dialog.showModal();
   dialog.querySelector("input")!.select();
+}
+// 결제는 어른이 하도록, 결제 창을 열기 전에 곱셈 문제를 낸다.
+function askGrownUp(then: () => void) {
+  const a = 3 + random(7),
+    b = 12 + random(8);
+  input(`어른에게 보여 주세요. ${a} × ${b} = ?`, "", (t) => {
+    if (Number(t) === a * b) then();
+    else toast("답이 맞지 않아요.");
+  });
 }
 function add(i: number, x?: number, y?: number) {
   snapshot();
@@ -621,6 +755,15 @@ app.addEventListener("click", async (e) => {
       return;
     case "room":
       return go("room");
+    case "shelf":
+      return go("shelf");
+    case "volume":
+      if (owned.has(i)) openVolume(i);
+      return;
+    case "buy":
+      return askGrownUp(() => void purchase(i));
+    case "restore":
+      return void syncStore(true);
     case "album":
       index = 0;
       return go("album");
@@ -823,6 +966,7 @@ app.addEventListener("click", async (e) => {
   render();
 });
 render();
+if (device) void syncStore();
 // 처음 인사(처음 온 친구에게는 소개 인사), 그리고 한동안 가만히 있을 때 한마디.
 {
   const seenKey = "shw.dialogue.1";
@@ -994,8 +1138,8 @@ async function download() {
         ),
       ),
   );
-  if (isApp) {
-    const { savePhoto } = await import("./photo");
+  if (device) {
+    const { savePhoto } = await device.photo();
     toast(await savePhoto(canvas.toDataURL(), page.title));
     return;
   }
