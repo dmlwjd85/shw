@@ -6,7 +6,10 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app';
   return {
     base: app ? './' : '/shw/',
-    build: { outDir: app ? 'dist-app' : 'dist' },
+    // 상품 구성안 페이지(packs.html)는 검토용이라 웹에만 싣고 앱 묶음에는 넣지 않는다.
+    build: app
+      ? { outDir: 'dist-app' }
+      : { rollupOptions: { input: ['index.html', 'packs.html'] } },
     plugins: app
       ? [
           {
