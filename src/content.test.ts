@@ -490,10 +490,10 @@ it("옛 작품에는 가방과 안경을 덧씌우지 않고, 양손에 다른 �
   }
 });
 
-it("기존 동물 번호를 유지하고 아기 동물 네 마리를 먼저 보여 준다", () => {
+it("기존 동물 번호를 유지하고 북극 동물 두 마리를 먼저 보여 준다", () => {
   expect(pets.slice(0, 3)).toEqual(["고양이", "토끼", "강아지"]);
   const ids = pets.map((_, pos) => wardrobeIndex(5, pos, 0));
-  expect(ids).toEqual([3, 4, 5, 6, 0, 1, 2]);
+  expect(ids).toEqual([7, 8, 0, 1, 2, 3, 4, 5, 6]);
   const page = fresh(13);
   for (const i of ids) {
     page.items[5] = i;
@@ -521,4 +521,49 @@ it("동물은 빈자리에 붙고 저장한 위치, 방향, 크기와 회전이 
   const svg = illustration(restored);
   for (const i of [3, 4, 5, 6]) expect(svg).toContain(asset("pet" + i));
   expect(svg).toContain("rotate(30)");
+});
+
+it("북극 동물은 양쪽에서 왼쪽 위를 보고 아홉 마리 모두 자리가 있다", () => {
+  const p = fresh(16);
+  expect(pets.slice(7)).toEqual(["아기 북극여우", "아기 북극곰"]);
+  for (const n of [7, 8, 0, 1, 2, 3, 4, 5, 6]) {
+    const s = p.stickers[place(p, "pet", n)];
+    if (n === 7 || n === 8)
+      for (const x of [15, 85])
+        expect(stickerGraphic({ ...s, x })).not.toContain("scale(-1 1)");
+  }
+  expect(new Set(p.stickers.map((s) => [s.x, s.y].join(","))).size).toBe(9);
+  expect(p.stickers[0].x).toBeGreaterThan(50);
+});
+it("장대비와 함박눈에만 강수 캔버스를 한 장씩 쓴다", () => {
+  places.forEach((_, bg) => {
+    expect(weather(bg).match(/<canvas/g) ?? []).toHaveLength(
+      [15, 16].includes(bg) ? 1 : 0,
+    );
+  });
+  expect(weather(15)).toContain('data-precipitation="rain"');
+  expect(weather(16)).toContain('data-precipitation="snow"');
+});
+
+import { sleeveFit } from "./sleeves";
+it("반팔마다 팔을 소매 입구에 맞추고 팔찌와 가방의 중심을 일치시킨다", () => {
+  for (let n = 0; n < counts[2]; n++) {
+    if (hasCuffs(n)) continue;
+    const fit = sleeveFit(n);
+    const [scale, , skew, , shift] = fit.right
+      .slice(7, -1)
+      .split(" ")
+      .map(Number);
+    expect(scale * 220.5 + skew * fit.dy + shift).toBeCloseTo(fit.dx);
+    const drawing = art([0, 10, n, 0, -1, -1]);
+    expect(drawing).toContain(fit.left);
+    expect(drawing).toContain(fit.right);
+    expect(drawing).toMatch(
+      /class="hands".*clip-path="url\(#doll\d+sleeve\)"/s,
+    );
+    const left = Number(
+      handBox(n, { down: 0 }, "down").match(/^left:([\d.]+)/)?.[1],
+    );
+    expect(left * 3.2 + 35).toBeCloseTo(fit.dx);
+  }
 });
