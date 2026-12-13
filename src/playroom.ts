@@ -90,12 +90,15 @@ function artwork(p: Piece) {
 }
 
 let audio: AudioContext | undefined;
-function melody() {
+function melody(musicBox = false) {
   if (!window.AudioContext) return;
   try {
     const ctx = (audio ??= new AudioContext());
     void ctx.resume().catch(() => {});
-    [523, 659, 784, 988, 1047, 784, 1047].forEach((freq, i) => {
+    const notes = musicBox
+      ? [988, 784, 659, 784, 1175, 1047]
+      : [523, 659, 784, 988, 1047, 784, 1047];
+    notes.forEach((freq, i) => {
       const start = ctx.currentTime + 0.18 * i;
       const wave = ctx.createOscillator(),
         volume = ctx.createGain();
@@ -251,7 +254,11 @@ export function mountRoom(
     tray.className = "room-choices category" + tab;
     if (tab === 0)
       tray.innerHTML = [...furniture.keys()]
-        .sort((a, b) => Number(b >= 9) - Number(a >= 9))
+        .sort(
+          (a, b) =>
+            Number(b >= 15) - Number(a >= 15) ||
+            Number(b >= 9) - Number(a >= 9),
+        )
         .map(
           (i) =>
             `<button data-room="add:${i}"><img alt="" src="${src(i)}">${furniture[i].name}</button>`,
@@ -308,7 +315,7 @@ export function mountRoom(
       } else p.on = !p.on;
       el.setAttribute("aria-pressed", String(p.on));
       el.setAttribute("aria-label", label(p));
-      if (p.on && p.kind === 6) melody();
+      if (p.on && (p.kind === 6 || p.kind === 15)) melody(p.kind === 15);
       if (drawer === undefined && p.on && motion) {
         const symbol = [
           "✦",
@@ -326,6 +333,9 @@ export function mountRoom(
           "❄",
           "✦",
           "z",
+          "♪",
+          "♡",
+          "○",
         ][p.kind];
         for (let j = 0; j < 3; j++) {
           const fx = document.createElement("b");

@@ -841,7 +841,7 @@ output:not(:empty) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  --columns: 3;
+  --columns: 4;
   --rows: 3;
 }
 .pets .item {
@@ -858,7 +858,7 @@ output:not(:empty) {
 }
 @media (max-width: 720px), (orientation: portrait) {
   .pets .item {
-    font-size: clamp(12px, 3.5vw, 16px);
+    font-size: clamp(11px, 3.4vw, 16px);
     padding-inline: 0;
   }
 }
