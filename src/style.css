@@ -861,51 +861,103 @@ output:not(:empty) {
   }
 }
 
+/* 얼굴 옆의 여백만 사용한다. 인형 너비는 .canvas와 같은 320:500 비율. */
 .bubble {
-  position: fixed;
+  position: absolute;
   z-index: 12;
-  transform: translateX(-50%);
   width: max-content;
-  padding: 9px 15px;
-  border-radius: 18px;
+  padding: 8px 11px;
+  border-radius: 17px;
   border: 2px solid #f3a6c0;
   background: #fffaf6;
   color: #5b2e48;
   font-size: 15px;
-  line-height: 1.35;
+  line-height: 1.3;
   text-align: center;
+  text-wrap: balance;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   box-shadow: 0 4px 12px #8f3a6226;
   pointer-events: none;
   user-select: none;
-  overflow-wrap: anywhere;
-}
-.bubble[hidden] {
-  display: none;
+  animation: bubble-pop 0.2s ease-out;
 }
 .bubble::after {
   content: "";
   position: absolute;
-  left: 50%;
-  bottom: -9px;
-  width: 14px;
-  height: 14px;
-  background: #fffaf6;
+  width: 12px;
+  height: 12px;
+  background: inherit;
   border-right: 2px solid #f3a6c0;
-  border-bottom: 2px solid #f3a6c0;
-  transform: translateX(-50%) rotate(45deg);
+  border-top: 2px solid #f3a6c0;
 }
-.bubble.show {
-  animation: bubble-pop 0.22s ease-out;
+.scene .bubble {
+  --head: calc(min(21cqw, 13.44cqh) + 5px);
+  right: calc(50% + var(--head));
+  max-width: min(210px, 50% - var(--head) - 6px);
+  top: 17%;
+  translate: 0 -30%;
+  transform-origin: right 30%;
+}
+.scene .bubble::after {
+  right: -8px;
+  top: 30%;
+  transform: translateY(-30%) rotate(45deg);
+}
+@container (max-width: 410px) {
+  .scene .bubble {
+    font-size: 14px;
+    padding: 7px;
+  }
+}
+/* 표지와 작은 작품집 카드에서는 턱 아래로 꼬리를 올린다. */
+.portrait .bubble {
+  top: 65%;
+  left: 50%;
+  translate: -50% 0;
+  max-width: min(90vw, 300px);
+  transform-origin: top center;
+}
+.portrait .bubble::after {
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%) rotate(-45deg);
+}
+/* 작은 표지에서는 고양이와 무대 버튼 사이가 좁아 왕관 위로 옮긴다. */
+@media (max-width: 720px), (orientation: portrait), (max-height: 620px) {
+  .portrait .bubble {
+    top: 5%;
+    translate: -50% -50%;
+    padding: 5px 10px;
+    font-size: 14px;
+    transform-origin: bottom center;
+  }
+  .portrait .bubble::after {
+    top: auto;
+    bottom: -8px;
+    transform: translateX(-50%) rotate(135deg);
+  }
+}
+@container (max-width: 275px) {
+  .scene .bubble {
+    top: calc(50% - min(15.625cqw, 10cqh));
+    left: 50%;
+    right: auto;
+    translate: -50% 0;
+    max-width: 96%;
+    transform-origin: top center;
+  }
+  .scene .bubble::after {
+    left: 50%;
+    right: auto;
+    top: -8px;
+    transform: translateX(-50%) rotate(-45deg);
+  }
 }
 @keyframes bubble-pop {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(6px) scale(0.9);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bubble.show {
-    animation: none;
+    transform: scale(0.9);
   }
 }
 .bgm {
