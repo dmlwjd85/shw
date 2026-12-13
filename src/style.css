@@ -1032,6 +1032,30 @@ output:not(:empty) {
   background: #fffaf6;
   color: #725d6a;
 }
+/* 스토어 앱 표지: 표지 꾸미기와 시리즈를 한 줄에 둬서 버튼 줄 수를 웹과 같게 한다. */
+.pair {
+  display: flex;
+  gap: 9px;
+  width: min(100%, 330px);
+}
+.pair button {
+  flex: 1;
+  min-width: 0;
+  min-height: 54px;
+  padding: 7px 8px;
+  font-size: 19px;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .pair button {
+    min-height: 44px;
+    font-size: 17px;
+  }
+}
+@media (max-width: 340px) {
+  .pair svg {
+    display: none;
+  }
+}
 /* 시리즈 책장 (스토어 앱) */
 .shelf {
   flex: 1;

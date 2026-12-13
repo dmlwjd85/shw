@@ -218,8 +218,7 @@ ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
-${btn("cover", "표지 꾸미기", "palette", "soft")}
-${isApp ? btn("shelf", "시리즈", "gift", "soft") : ""}
+${isApp ? `<div class="pair">${btn("cover", "표지 꾸미기", "palette", "soft")}${btn("shelf", "시리즈", "gift", "soft")}</div>` : btn("cover", "표지 꾸미기", "palette", "soft")}
 ${isApp ? "" : `<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer>`}</article></section>`;
 }
 function themes() {
