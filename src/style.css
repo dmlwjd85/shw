@@ -607,11 +607,10 @@ output:not(:empty) {
 }
 .canvas {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
+  margin: auto;
   width: min(100cqw, 64cqh);
-  aspect-ratio: 320/500;
-  transform: translate(-50%, -50%);
+  height: min(156.25cqw, 100cqh);
   container-type: inline-size;
 }
 .canvas > .doll {
@@ -837,8 +836,8 @@ output:not(:empty) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  --columns: 2;
-  --rows: 4;
+  --columns: 3;
+  --rows: 3;
 }
 .pets .item {
   flex-direction: column;
@@ -853,10 +852,6 @@ output:not(:empty) {
   flex: 1;
 }
 @media (max-width: 720px), (orientation: portrait) {
-  .grid.pets {
-    --columns: 4;
-    --rows: 2;
-  }
   .pets .item {
     font-size: clamp(12px, 3.5vw, 16px);
     padding-inline: 0;

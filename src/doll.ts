@@ -1,3 +1,4 @@
+import { sleeveFit, sleeveEdges } from "./sleeves";
 import { frames } from "./eyewear";
 import {
   type Hand,
@@ -31,8 +32,9 @@ function image(
   h: number,
   fit = "none",
   clip?: string,
+  transform?: string,
 ) {
-  return `<image href="${asset(name)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}"${clip ? ` clip-path="url(#${clip})"` : ""}/>`;
+  return `<image href="${asset(name)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="${fit}"${transform ? ` transform="${transform}"` : ""}${clip ? ` clip-path="url(#${clip})"` : ""}/>`;
 }
 let serial = 0;
 // Each illustration includes the whole stance from above the knee through
@@ -68,7 +70,7 @@ const earSpan = [
   70, 68, 72, 68, 69, 68, 71, 69, 68, 68, 68, 69, 67, 69, 68, 68,
 ];
 const crown = [17, 26, 30, 22, 26, 25, 27, 26, 24, 24, 24, 24, 19, 22, 22, 23];
-const headDrop = 3;
+const headDrop = 7;
 // Long hairstyles came from sheets with different aspect ratios. Anchor
 // the jaw, then apply the same vertical correction to ears and eyes.
 function portraitStretch(a: number, b: number) {
@@ -153,7 +155,7 @@ export function stickerGraphic(s: Sticker, local = false) {
   const drawing =
     s.kind === "acc"
       ? pads(s.n, w, h) + opaque(name, item)
-      : s.kind === "pet" && s.n >= 3 && s.x > 50
+      : s.kind === "pet" && s.n >= 3 && s.n <= 6 && s.x > 50
         ? `<g transform="scale(-1 1)">${item}</g>`
         : item;
   return local
@@ -249,15 +251,15 @@ function everydayHead(a: number, b: number, e: number, face: number) {
   // Taper the straight fringe over the collar. Keep its full width out of the back layer.
   const forward =
     b === 14
-      ? "M172 122H204Q203 132 196 135L198 132Q193 137 186 138L188 136Q182 138 176 135L177 136Q172 132 172 122Z"
+      ? "M172 116H204Q203 132 196 135L198 132Q193 137 186 138L188 136Q182 138 176 135L177 136Q172 132 172 116Z"
       : b === 9
-        ? "M172 122H240V215H172Z"
+        ? "M172 116H240V215H172Z"
         : b === 15
-          ? "M80 122H146V215H80Z"
+          ? "M80 116H146V215H80Z"
           : "";
   const defs = `<defs><g id="${ref}">${sprite}</g>
- <clipPath id="${ref}front"><path d="M70 0H250V122H70Z ${forward}"/></clipPath>
- <clipPath id="${ref}back"><path clip-rule="evenodd" d="M70 122H250V220H70Z ${b === 14 ? "M172 122H205V215H172Z" : forward}"/></clipPath></defs>`;
+ <clipPath id="${ref}front"><path d="M70 0H250V117H171Q160 124 149 117H70Z ${forward}"/></clipPath>
+ <clipPath id="${ref}back"><path clip-rule="evenodd" d="M70 116H250V220H70Z ${b === 14 ? "M172 116H205V215H172Z" : forward}"/></clipPath></defs>`;
   return {
     back:
       defs +
@@ -340,8 +342,8 @@ function head(a: number, b: number, e: number, face: number, holding = false) {
   const split = b === 3 ? (a ? 136 : 181) : 160;
   const sprite = image((a ? "k" : "h") + b, x + dx, y + dy, w, h);
   const shape = `<defs><clipPath id="${crop}"><path clip-rule="evenodd" d="M${x + dx + inset} 0H${x + dx + w - inset}V265H${x + dx + inset}Z ${gap}"/></clipPath>
-  <clipPath id="${crop}front"><path d="M0 0H320V123H0Z M${left ? 0 : split} 123H${left ? split : 320}V265H${left ? 0 : split}Z"/></clipPath>
-  <clipPath id="${crop}back"><rect x="${left ? split : 0}" y="122" width="${left ? 320 - split : split}" height="149"/></clipPath>
+  <clipPath id="${crop}front"><path d="M0 0H320V119H0Z M${left ? 0 : split} 119H${left ? split : 320}V265H${left ? 0 : split}Z"/></clipPath>
+  <clipPath id="${crop}back"><rect x="${left ? split : 0}" y="118" width="${left ? 320 - split : split}" height="149"/></clipPath>
   <g id="${crop}art" transform="translate(0 118) scale(1 ${portraitStretch(a, b)}) translate(0 -118)" clip-path="url(#${crop})">${sprite}</g></defs>`;
   const layer = (side: string) =>
     `<g class="${side === "front" ? "head" : "back-hair"}"><use href="#${crop}art" clip-path="url(#${crop}${side})"/>${side === "front" ? expression(a, b, face) + accessory(e, b, a) : ""}</g>`;
@@ -399,7 +401,8 @@ const seasonalFits: Record<number, number[]> = {
   61: [102, 85, 143, 188, 207],
 };
 function clothing(n: number) {
-  if (!hasCuffs(n))
+  if (!hasCuffs(n)) {
+    const { dx, dy } = sleeveFit(n);
     return {
       dress:
         n === 4
@@ -407,10 +410,11 @@ function clothing(n: number) {
           : image("d" + n, 64, 123, 192, 219),
       x: n === 4 ? 144.6 : 138.8,
       y: n === 4 ? 232.4 : 233.5,
-      dx: n === 4 ? 217.5 : 220.5,
-      dy: n === 4 ? 272 : 272.5,
+      dx,
+      dy,
       hem: n === 4 ? 352 : 336,
     };
+  }
   if (n >= firstLongSkirt && n < firstSeasonal) {
     const [sw, sh, collar, bx, by, hx, hy, w, h] = maxiFits[n - firstLongSkirt];
     const px = (u: number) => 160 + ((u - collar) * w) / sw;
@@ -632,7 +636,7 @@ function neckline(id: string, n: number) {
 }
 function micWrist(n: number, fit: ReturnType<typeof clothing>) {
   if (hasCuffs(n)) return { x: fit.x, y: fit.y };
-  return n === 4 ? { x: 141, y: 230 } : { x: 133, y: 231 };
+  return { x: sleeveFit(n).micX, y: n === 4 ? 230 : 231 };
 }
 export function handBox(n: number, held: Held, side: Hand) {
   const fit = clothing(n);
@@ -667,12 +671,17 @@ function shortSleeves(
   straps: string,
 ) {
   const ball = n === 4;
+  const pose = sleeveFit(n);
+  const edges = sleeveEdges(n, id);
   const bent = image(
     "arm" + tan * 2,
     ball ? 100 : 89,
     ball ? 146 : 148,
     ball ? 75 : 84,
     ball ? 114 : 113,
+    "none",
+    undefined,
+    pose.left,
   );
   const hanging = image(
     "arm" + (tan * 2 + 1),
@@ -680,12 +689,12 @@ function shortSleeves(
     ball ? 151 : 149,
     44,
     ball ? 166 : 169,
+    "none",
+    undefined,
+    pose.right,
   );
   // Hide the relaxed fingers behind the wrist cut. The top of each new
   // painting tucks underneath the bracelet. Keep the accessory above the dress.
-  const upper = ball
-    ? `<g transform="matrix(1 0 .085 1 -26 0)">${hanging}</g>`
-    : hanging;
   const { dress, x: bx, y: by, dx, dy } = fit;
   // Render the same arm on either side of the sleeve/hair layer. The
   // overlap is on opaque skin, away from the wrist and the fingers.
@@ -696,11 +705,16 @@ function shortSleeves(
   const micArm = mic
     ? `<defs><g id="${micId}">${grip(held, "bent", tan, point.x, point.y)}</g></defs>`
     : "";
+  // The miniature puff sleeve on the lilac gown takes a slimmer arm.
+  // Scale only the part before the split, keeping the grip in place.
+  const armFit = ball
+    ? ` transform="translate(${boundary} 0) scale(.76 1) translate(${-boundary} 0)"`
+    : "";
   const left = mic
     ? clipped(
         id + "wristL",
         `M50 128H${boundary + 0.5}V300H50Z`,
-        `<use href="#${micId}"/>`,
+        `<use href="#${micId}"${armFit}/>`,
       )
     : held.bent === undefined
       ? bent
@@ -711,13 +725,17 @@ function shortSleeves(
         );
   const right =
     held.down === undefined
-      ? upper
+      ? hanging
       : grip(held, "down", tan, dx, dy) +
-        clipped(id + "wristR", `M145 128H256V${dy - 1}L145 ${dy + 10}Z`, upper);
+        clipped(
+          id + "wristR",
+          `M145 128H256V${dy - 1}L145 ${dy + 10}Z`,
+          hanging,
+        );
   const front = mic
     ? clipped(
         id + "grip",
-        `M${boundary} 135H260V300H${boundary}Z`,
+        `M${boundary} 172H260V300H${boundary}Z`,
         `<use href="#${micId}"/>`,
       )
     : held.bent === undefined
@@ -735,7 +753,7 @@ function shortSleeves(
     : "";
   const base =
     micArm +
-    `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/>${bag}<g class="hands">${left}${right}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>${top}`;
+    `<defs><clipPath id="${id}sleeve"><path clip-rule="evenodd" d="${edges.path}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/>${bag}<g class="hands">${left}${right}</g>${edges.shadow}<use href="#${id}base" clip-path="url(#${id}sleeve)"/>${top}`;
   return { base, front };
 }
 // Reflected light by scene, applied to the portrait and fitted pieces.
@@ -832,7 +850,7 @@ export function art(
     return svg("0 0 140 120", part === 4 ? opaque(name, item) : item);
   }
   const id = "doll" + serial++;
-  const neck = `<radialGradient id="${id}throat" gradientUnits="userSpaceOnUse" cx="159" cy="113" r="28">
+  const neck = `<radialGradient id="${id}throat" gradientUnits="userSpaceOnUse" cx="159" cy="${110 + headDrop}" r="25">
     <stop offset=".22" stop-color="${a ? "#934a36" : "#b95e53"}"/>
     <stop offset=".48" stop-color="${a ? "#d1845e" : "#f4b49f"}"/>
     <stop offset=".8" stop-color="${a ? "#e9986c" : "#ffdac8"}"/>

@@ -63,6 +63,7 @@ import {
   escapeText as esc,
   type Page,
 } from "./content";
+import { weatherStill } from "./precipitation";
 import { animateBook, weather } from "./motion";
 import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
 import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
@@ -865,6 +866,7 @@ async function download() {
   canvas.width = 960;
   canvas.height = 1500;
   const page = structuredClone(p);
+  const captureTime = performance.now() / 1000;
   async function draw(url: string) {
     const img = new Image();
     img.src = url;
@@ -881,6 +883,7 @@ async function download() {
   await draw("./bg" + page.bg + ".webp");
   ctx.fillStyle = backdrop(page.bg);
   ctx.fillRect(0, 0, 960, 1500);
+  if (motionOn) weatherStill(ctx, page.bg, captureTime);
   await draw(
     "data:image/svg+xml;charset=utf-8," +
       encodeURIComponent(

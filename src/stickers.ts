@@ -56,9 +56,11 @@ export function place(
     // Fill both sides from the feet up. Reuse a free spot after a move or deletion.
     s.size = 29;
     if (!dropped) {
-      for (let slot = 0; slot < 8; slot++) {
-        s.x = slot % 2 ? 82 : 17.66;
-        s.y = 86 - Math.floor(slot / 2) * 20;
+      for (let slot = 0; slot < 10; slot++) {
+        // Start the two left-facing Arctic pets on the right.
+        const right = n === 7 || n === 8 ? slot % 2 === 0 : slot % 2 === 1;
+        s.x = right ? 82 : 17.66;
+        s.y = 86 - Math.floor(slot / 2) * 19;
         if (
           // Sticker sizes use page width. Convert the vertical half-size
           // to percent of the 320 × 500 page height.
