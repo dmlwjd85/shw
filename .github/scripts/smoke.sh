@@ -45,27 +45,44 @@ for node in re.findall(r"<node [^>]*>", xml):
 PY
 }
 
+# 느린 에뮬레이터가 띄우는 "응답 없음" 창을 닫고, 지금 화면의 글자를 돌려준다.
+settled() {
+  local texts=""
+  for _ in 1 2 3 4 5 6; do
+    texts=$(screen "$1")
+    case "$texts" in
+      *"isn't responding"*) tap "$1" "Wait" || true; sleep 6 ;;
+      *) break ;;
+    esac
+  done
+  echo "$texts"
+}
+
 adb install -r "$apk"
+settled boot > /dev/null
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity"
 # 화면이 뜨고 시험 광고를 불러올 시간을 준다.
 sleep 45
-adb exec-out screencap -p > "$out/cover.png"
-screen cover > /dev/null
+settled cover > /dev/null
 sleep 3
-screen cover | note "cover screen"
+adb exec-out screencap -p > "$out/cover.png"
+settled cover | note "cover screen"
 
 if tap cover "시리즈"; then
   sleep 4
   adb exec-out screencap -p > "$out/shelf.png"
-  screen shelf | note "series screen"
+  settled shelf | note "series screen"
 else
   echo "(시리즈 버튼을 찾지 못함)" | note "series screen"
 fi
 
+# 에뮬레이터에서 광고 서버에 닿는지 본다. 닿지 않으면 시험 광고가 뜨지 않는 것이 당연하다.
+{ adb shell 'echo | nc -w 6 pagead2.googlesyndication.com 443 > /dev/null 2>&1 && echo reachable || echo unreachable' || true; } | note "ad server"
+
 adb logcat -d > "$out/logcat.txt"
 { grep -oE "bannerAd(Loaded|FailedToLoad|SizeChanged)" "$out/logcat.txt" | sort | uniq -c || true; } | note "banner events"
-{ grep -iE "bannerAdFailedToLoad|failed to load|No fill|Ads *:|AdMob|MobileAds" "$out/logcat.txt" | cut -c1-260 | tail -12 || true; } | note "ads log"
+{ grep -iE "GMA Debug CONTENT|No fill" "$out/logcat.txt" | cut -c1-300 | tail -6 || true; } | note "ads log"
 { grep -E "Capacitor/Console" "$out/logcat.txt" | grep -iE "error|uncaught|unhandled" | cut -c1-260 | tail -8 || true; } | note "console errors"
 
 if ! adb shell pidof "$pkg" > /dev/null; then
