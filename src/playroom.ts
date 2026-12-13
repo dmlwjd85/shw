@@ -24,6 +24,9 @@ import {
   type Piece,
   actor,
   bounds,
+  drawerAt,
+  drawerOpen,
+  toggleDrawer,
   position,
   guest,
   vacancy,
@@ -61,16 +64,29 @@ const tool = (
 ) =>
   `<button data-room="${action}" aria-label="${label}" title="${label}" ${disabled ? "disabled" : ""}>${icon(image)}${show ? label : ""}</button>`;
 const src = (id: number, on = false) =>
-  `./rooms/piece${2 * id + Number(on)}.webp`;
+  `${import.meta.env.BASE_URL}rooms/piece${2 * id + Number(on)}.webp`;
 const background = (i: number) =>
   `${import.meta.env.BASE_URL}rooms/theme${i}.webp`;
 const placeStyle = (p: Piece) => {
   const { w, h } = bounds(p);
   return `left:${p.x}%;bottom:${100 - p.y}%;width:${w}%;height:${h}%`;
 };
-function pair(kind: number) {
+function artwork(p: Piece) {
+  const { kind } = p;
   const f = furniture[kind];
-  return `<img draggable="false" alt="" src="${src(kind)}"><img draggable="false" alt="" style="width:${(f.openWidth ?? 1) * 100}%;height:${(f.openHeight ?? 1) * 100}%" src="${src(kind, true)}">`;
+  const closed = `<img draggable="false" alt="" src="${src(kind)}">`;
+  const drawers = (f.drawers ?? [])
+    .map(
+      (_, i) =>
+        `<i aria-hidden="true" class="drawer row-${i}${drawerOpen(p, i) ? " pulled" : ""}" style="--cloth:url('${src(1, true)}');--panel:url('${src(0)}')"></i>`,
+    )
+    .join("");
+  if (kind === 1) return closed + drawers;
+  return (
+    closed +
+    `<img draggable="false" alt="" style="${f.hingeRight ? "left:0;transform:none;" : ""}width:${(f.openWidth ?? 1) * 100}%;height:${(f.openHeight ?? 1) * 100}%" src="${src(kind, true)}">` +
+    drawers
+  );
 }
 
 let audio: AudioContext | undefined;
@@ -162,7 +178,12 @@ export function mountRoom(
   function label(p: Piece) {
     if (p.kind === actor) return escapeText(pageOf(p).title) + " 인형";
     const f = furniture[p.kind];
-    return f.name + " " + f.actions[Number(p.on)];
+    const rows =
+      f.drawers?.map(
+        (name, i) => name + (drawerOpen(p, i) ? " 열림" : " 닫힘"),
+      ) ?? [];
+    if (p.kind !== 1) rows.unshift(f.actions[Number(p.on)]);
+    return f.name + " " + rows.join(", ");
   }
   function scene() {
     stop();
@@ -171,12 +192,28 @@ export function mountRoom(
       .map((p, i) => {
         const doll = p.kind === actor;
         return `<button class="fitting k${p.kind}${doll ? " guest" : ""}" data-room="touch:${i}" aria-label="${label(p)}" aria-pressed="${p.on}" style="${placeStyle(p)}">
- ${doll ? `<span ${motion ? "data-live" : ""}>${guest(pageOf(p))}</span>` : pair(p.kind)}
+ ${doll ? `<span ${motion ? "data-live" : ""}>${guest(pageOf(p))}</span>` : artwork(p)}
  </button>`;
       })
       .join("");
     stop = animateBook(stage);
     controls();
+  }
+  function actions(p: Piece) {
+    if (p.kind === actor)
+      return `<button data-act="open:${pages.indexOf(pageOf(p))}" class="change-look">${icon("shirt")}옷 갈아입기</button>`;
+    const f = furniture[p.kind];
+    const main =
+      p.kind === 1
+        ? ""
+        : `<button data-room="touch:${selected}" class="try">${f.actions[Number(p.on)]}</button>`;
+    if (!f.drawers) return main;
+    return `<div class="drawer-tools">${main}${f.drawers
+      .map(
+        (name, i) =>
+          `<button data-room="drawer:${i}" aria-pressed="${drawerOpen(p, i)}" class="try">${name}</button>`,
+      )
+      .join("")}</div>`;
   }
   function controls() {
     undo.disabled = !history.length;
@@ -186,9 +223,7 @@ export function mountRoom(
     );
     bar.innerHTML = !p
       ? `<span>${icon("hand")}눌러서 놀고, 끌어서 옮겨요</span>`
-      : (p.kind === actor
-          ? `<button data-act="open:${pages.indexOf(pageOf(p))}" class="change-look">${icon("shirt")}옷 갈아입기</button>`
-          : `<button data-room="touch:${selected}" class="try">${furniture[p.kind].actions[Number(p.on)]}</button>`) +
+      : actions(p) +
         tool("shrink", "minus", "작게", false, p.size <= 0.601) +
         tool(
           "grow",
@@ -215,10 +250,11 @@ export function mountRoom(
       .forEach((el, k) => el.setAttribute("aria-pressed", String(k === tab)));
     tray.className = "room-choices category" + tab;
     if (tab === 0)
-      tray.innerHTML = furniture
+      tray.innerHTML = [...furniture.keys()]
+        .sort((a, b) => Number(b >= 9) - Number(a >= 9))
         .map(
-          (f, i) =>
-            `<button data-room="add:${i}"><img alt="" src="${src(i)}">${f.name}</button>`,
+          (i) =>
+            `<button data-room="add:${i}"><img alt="" src="${src(i)}">${furniture[i].name}</button>`,
         )
         .join("");
     else if (tab === 1) {
@@ -238,7 +274,7 @@ export function mountRoom(
         )
         .join("");
     note.textContent = [
-      "가구를 누르면 방에 놓여요",
+      `가구 ${furniture.length}종 · 눌러서 방에 놓아요`,
       pages.length
         ? "작품집에서 인형을 골라요"
         : "인형을 완성하고 방에 데려와요",
@@ -247,7 +283,7 @@ export function mountRoom(
     tray.scrollTop = 0;
     refresh();
   }
-  function toggle(i: number) {
+  function toggle(i: number, drawer?: number) {
     const p = items()[i];
     const el = stage.children[i] as HTMLButtonElement;
     selected = full ? -1 : i;
@@ -263,12 +299,34 @@ export function mountRoom(
         );
     } else {
       remember();
-      p.on = !p.on;
+      if (drawer !== undefined) {
+        toggleDrawer(p, drawer);
+        el.querySelector(".row-" + drawer)?.classList.toggle(
+          "pulled",
+          drawerOpen(p, drawer),
+        );
+      } else p.on = !p.on;
       el.setAttribute("aria-pressed", String(p.on));
       el.setAttribute("aria-label", label(p));
       if (p.on && p.kind === 6) melody();
-      if (p.on && motion) {
-        const symbol = ["✦", "♡", "❀", "z", "♡", "✦", "♪", "♡", "❀"][p.kind];
+      if (drawer === undefined && p.on && motion) {
+        const symbol = [
+          "✦",
+          "♡",
+          "❀",
+          "z",
+          "♡",
+          "✦",
+          "♪",
+          "♡",
+          "❀",
+          "✦",
+          "♡",
+          "♡",
+          "❄",
+          "✦",
+          "z",
+        ][p.kind];
         for (let j = 0; j < 3; j++) {
           const fx = document.createElement("b");
           fx.textContent = symbol;
@@ -354,8 +412,16 @@ export function mountRoom(
       case "invite":
         add(actor, pages[i].id);
         break;
-      case "touch":
-        return toggle(i);
+      case "drawer":
+        return toggle(selected, i);
+      case "touch": {
+        // offsetY is in local coordinates even in the rotated fullscreen room.
+        const y =
+          e.detail && b.parentElement === stage
+            ? e.offsetY / b.offsetHeight
+            : 0;
+        return toggle(i, drawerAt(row[i], y));
+      }
       case "done":
         selected = -1;
         return controls();

@@ -252,7 +252,7 @@ main.room {
   z-index: -1;
 }
 .fitting[aria-pressed="false"] img + img,
-.fitting[aria-pressed="true"] img:first-child {
+.fitting:not(.k1)[aria-pressed="true"] img:first-child {
   opacity: 0;
 }
 .fitting b {
@@ -452,32 +452,134 @@ main.room {
   flex: 1;
 }
 /* Keep the closed panel in place until the open panel covers it. */
-.studio .room-stage .fitting:is(.k0, .k2, .k1) img + img {
+.studio .room-stage .fitting:is(.k0, .k2) img + img {
   opacity: 1;
   clip-path: inset(0 50%);
   transition: clip-path 0.4s cubic-bezier(0.22, 0.72, 0.2, 1);
 }
-.studio .room-stage .fitting:is(.k0, .k2, .k1)[aria-pressed="true"] img + img {
+.studio .room-stage .fitting:is(.k0, .k2)[aria-pressed="true"] img + img {
   clip-path: inset(0);
 }
-.studio .room-stage .fitting.k1 img + img {
-  clip-path: inset(0 0 100% 0);
-}
-.studio
-  .room-stage
-  .fitting:is(.k0, .k2, .k1)[aria-pressed="true"]
-  img:first-child {
+.studio .room-stage .fitting:is(.k0, .k2)[aria-pressed="true"] img:first-child {
   opacity: 0;
   transition: opacity 0.07s 0.24s;
 }
 .studio
   .room-stage
-  .fitting:is(.k0, .k2, .k1)[aria-pressed="false"]
+  .fitting:is(.k0, .k2)[aria-pressed="false"]
   img:first-child {
   transition: opacity 0.1s;
 }
 @media (prefers-reduced-motion: reduce) {
   .studio .room-stage .fitting img {
     transition: none !important;
+  }
+}
+
+/* Each open drawer uses the linen and front panel from the illustrated
+   sprites. Upper lips overlap lower openings, never their handles. */
+.fitting .drawer {
+  position: absolute;
+  pointer-events: none;
+  left: 8.25%;
+  width: 83.5%;
+  height: 26%;
+  opacity: 0;
+  transform-origin: top;
+  transform: scaleY(0.78);
+  filter: drop-shadow(0 0.26cqw 0.22cqw #602a2759);
+  transition:
+    transform 0.24s ease-out,
+    opacity 0.16s;
+}
+.drawer.pulled {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.drawer.row-0 {
+  top: 13.8%;
+  z-index: 3;
+}
+.drawer.row-1 {
+  top: 35.3%;
+  z-index: 2;
+}
+.drawer.row-2 {
+  top: 57.7%;
+  z-index: 1;
+}
+.drawer::before,
+.drawer::after {
+  position: absolute;
+  content: "";
+  left: 0;
+  width: 100%;
+  background-image: var(--cloth);
+  background-repeat: no-repeat;
+}
+.drawer::before {
+  top: 0;
+  height: 43%;
+  background-size: 119.8% 454%;
+  background-position: 50% 17.94%;
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0% 100%);
+}
+.drawer.row-1::before {
+  transform: scaleX(-1);
+  filter: hue-rotate(-33deg);
+}
+.drawer.row-2::before {
+  filter: hue-rotate(42deg);
+}
+.drawer::after {
+  bottom: 0;
+  height: 59%;
+  background-size: 119.8% 464%;
+  background-position: 50% 45.2%;
+  clip-path: polygon(0 0, 100% 0, 99% 94%, 50% 100%, 1% 94%);
+}
+.fitting.k0 .drawer {
+  top: 81.5%;
+  left: 10%;
+  width: 80%;
+  height: 13.8%;
+}
+.k0 .drawer::after {
+  background-image: var(--panel);
+  background-size: 125% 1108%;
+  background-position: 50% 89.4%;
+  clip-path: polygon(1.5% 0, 98.5% 0, 100% 100%, 0 100%);
+}
+.drawer-tools {
+  display: flex;
+  gap: 4px;
+}
+.studio .drawer-tools button[aria-pressed="true"] {
+  color: white;
+  background: #975391;
+  border-color: #975391;
+}
+.room-tools:has(.drawer-tools) {
+  flex-wrap: wrap;
+}
+@media (max-width: 860px) {
+  .studio .drawer-tools button {
+    padding: 3px 5px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 400px) {
+  .drawer-tools {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  .studio .drawer-tools button {
+    min-width: 24%;
+    min-height: 35px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fitting .drawer {
+    transition: none;
   }
 }
