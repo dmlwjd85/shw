@@ -1,3 +1,4 @@
+import { isApp } from "./platform";
 // 말풍선 대사 목소리: 말풍선이 뜰 때 같은 대사의 녹음을 들려주고, 새 말풍선이 뜨면 앞 목소리는 멈춘다.
 // 녹음 파일(public/voice/<대사 번호>.mp3)은 필요할 때만 불러온다(설치용 미리받기 목록에는 넣지 않는다).
 // 소리는 배경음악과 같은 Web Audio 로 재생해, 첫 터치로 열린 오디오를 그대로 쓴다(아이폰 사파리 포함).
@@ -17,7 +18,7 @@ export type VoicePrefs = { on: boolean };
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 export function loadVoicePrefs(store?: Store): VoicePrefs {
-  const base = { on: true };
+  const base = { on: !isApp };
   try {
     const v = JSON.parse((store ?? localStorage).getItem(voiceKey) || "null");
     if (v && typeof v.on === "boolean") base.on = v.on;

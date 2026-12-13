@@ -1,3 +1,11 @@
+import {
+  allItems,
+  choices,
+  shuffleItems,
+  selection,
+  type Allow,
+} from "./selection";
+import { trial } from "./preview";
 import { mountRoom } from "./playroom";
 import "@fontsource/jua/korean.css";
 import "./style.css";
@@ -40,21 +48,17 @@ import {
   type Hand,
   groups,
   tabs,
-  counts,
   collections,
   collectionFor,
   outfitNames,
   boots,
-  wardrobeIndex,
   hairNames,
   firstHat,
   hatNames,
   isHat,
-  headDecor,
   decor,
   pets,
   props,
-  handheld,
   gripNames,
   glasses,
   bags,
@@ -97,6 +101,13 @@ function say(cue: Cue, target?: Element) {
     void voice.play(text, voiceDelay(audio.prefs.chimes));
   } else voice.stop();
 }
+const preview =
+  isApp && import.meta.env.VITE_PACK_PREVIEW === "1" ? trial() : undefined;
+const baseAccess = isApp ? selection([]).allow : allItems;
+const allow: Allow = (category, id) =>
+  (preview?.allow ?? baseAccess)(category, id);
+const backgrounds = (ids: number[]) =>
+  ids.filter((i) => allow("background", i));
 const key = "shw.book.1";
 let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
   name: "별빛 옷장",
@@ -120,9 +131,10 @@ function persist() {
   }
 }
 let invite: string | undefined;
-type Screen = "room" | "home" | "themes" | "edit" | "finish" | "album";
+type Screen =
+  "trial" | "room" | "home" | "themes" | "edit" | "finish" | "album";
 let screen: Screen = "home",
-  p = book.draft || fresh(9),
+  p = book.draft || fresh(0),
   group = 0,
   tab = 2,
   offset = 0,
@@ -180,17 +192,27 @@ ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
-${btn("cover", "표지 꾸미기", "palette", "soft")}
+${preview ? `<div class="cover-pair">${btn("cover", "표지 꾸미기", "palette", "soft")}${btn("trialMenu", "확장팩", "gift", "soft")}</div>` : btn("cover", "표지 꾸미기", "palette", "soft")}
 ${isApp ? "" : `<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer>`}</article></section>`;
 }
 function themes() {
+  if (!backgrounds(groups[group]).length) group = 0;
   return (
     header(
       btn(changing ? "edit" : "home", "", "arrow-left", "square", "돌아가기"),
       "어디로 갈까?",
       btn("surprise", "랜덤", "dices"),
     ) +
-    `<nav>${["계절", "장소", "특별한 날", "판타지", "날씨"].map((s, i) => btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon", "cloud-rain"][i], i === group ? "primary" : "")).join("")}</nav><section class="landscapes">${groups[group].map((i) => btn("place:" + i, `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`)).join("")}</section>`
+    `<nav>${["계절", "장소", "특별한 날", "판타지", "날씨"].map((s, i) => (backgrounds(groups[i]).length ? btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon", "cloud-rain"][i], i === group ? "primary" : "") : "")).join("")}</nav><section class="landscapes">${backgrounds(
+      groups[group],
+    )
+      .map((i) =>
+        btn(
+          "place:" + i,
+          `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`,
+        ),
+      )
+      .join("")}</section>`
   );
 }
 const pager = (act: string, idx: number, n: number, extra = "") =>
@@ -243,23 +265,8 @@ function editor() {
           ? btn("unhat", "모자 벗기", "", "unhat")
           : "";
   const pageSize = tab === 5 ? pets.length : 6;
-  const total = fitted
-    ? eyewear
-      ? glasses.length
-      : 6
-    : tab === 0
-      ? faces.length
-      : holding
-        ? handheld.length
-        : accessories
-          ? props.length
-          : tab === 4
-            ? hats
-              ? hatNames.length
-              : headDecor.length
-            : tab === 2
-              ? collections[collection].count
-              : counts[tab];
+  const ids = choices(tab, accessoryTab, collection, allow);
+  const total = ids.length;
   const visible = Math.min(pageSize, total - offset * pageSize);
   return (
     header(
@@ -284,7 +291,7 @@ ${Array.from({ length: visible }, (_, j) => {
       faces[pos],
     );
   if (fitted) {
-    const i = pos + (accessoryTab === 6 ? 6 : 0);
+    const i = ids[pos];
     const name = eyewear
       ? glasses[i] + (i < 6 ? " 안경" : " 선글라스")
       : bags[i] + (i < 6 ? " 백팩" : " 숄더백");
@@ -304,16 +311,7 @@ ${Array.from({ length: visible }, (_, j) => {
       name + (worn === i ? " 벗기" : " 착용"),
     );
   }
-  const i =
-      tab !== 4
-        ? wardrobeIndex(tab, pos, collection)
-        : holding
-          ? handheld[pos]
-          : accessories
-            ? pos
-            : hats
-              ? firstHat + pos
-              : headDecor[pos],
+  const i = ids[pos],
     items = [...p.items];
   items[accessories ? 7 : tab] = i;
   return btn(
@@ -396,13 +394,21 @@ function render() {
   voice.stop();
   app.className = screen + " theme" + book.cover;
   if (screen === "room") {
-    stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
+    stopMotion = mountRoom(app, book.pages, toast, motionOn, invite, allow);
     invite = undefined;
     return;
   }
-  app.innerHTML = { home: cover, themes, edit: editor, finish, album }[
-    screen
-  ]();
+  const scroll = app.querySelector(".trial-list")?.scrollTop ?? 0;
+  app.innerHTML = {
+    trial: () => header(home(), "확장팩 체험", "") + (preview?.panel() ?? ""),
+    home: cover,
+    themes,
+    edit: editor,
+    finish,
+    album,
+  }[screen]();
+  const list = app.querySelector(".trial-list");
+  if (list) list.scrollTop = scroll;
   stopMotion = animateBook(app);
   createIcons({
     icons: {
@@ -450,30 +456,26 @@ function draft() {
   book.draft = p;
   persist();
 }
-function randomShoes(set: number) {
-  const choices = collections[set].shoes;
-  return choices ? choices[random(choices.length)] : random(counts[3]);
-}
 function snapshot() {
   past.push(structuredClone(p));
   if (past.length > 60) past.shift();
   future = [];
 }
 function showSelection() {
-  if (tab >= 4) {
-    offset =
-      tab === 4 && accessoryTab === 4
-        ? Math.floor((p.worn?.glasses ?? 0) / 6)
-        : tab === 4 && accessoryTab === 2 && isHat(p.items[4])
-          ? Math.floor((p.items[4] - firstHat) / 6)
-          : 0;
-    return;
-  }
   if (tab === 2) collection = collectionFor(p.items[2]);
-  const count = tab === 2 ? collections[collection].count : counts[tab];
-  const pos = Array.from({ length: count }, (_, i) =>
-    wardrobeIndex(tab, i, collection),
-  ).indexOf(p.items[tab]);
+  const current =
+    tab === 4
+      ? accessoryTab === 4
+        ? p.worn?.glasses
+        : accessoryTab === 2
+          ? p.items[4]
+          : -1
+      : tab === 1 || tab === 2 || tab === 3
+        ? p.items[tab]
+        : -1;
+  const pos = choices(tab, accessoryTab, collection, allow).indexOf(
+    current ?? -1,
+  );
   offset = Math.floor(Math.max(0, pos) / 6);
 }
 function edit(page: Page) {
@@ -599,6 +601,13 @@ app.addEventListener("click", async (e) => {
   const [act, num] = b.dataset.act!.split(":"),
     i = Number(num);
   switch (act) {
+    case "trialMenu":
+      if (preview) return go("trial");
+      return;
+    case "trial":
+      if (preview && !preview.change(i))
+        toast("이번에만 적용돼요. 저장 공간을 확인해 주세요.");
+      break;
     case "home":
       return go("home");
     case "name":
@@ -673,8 +682,10 @@ app.addEventListener("click", async (e) => {
       break;
     case "place":
       return choose(i);
-    case "surprise":
-      return choose(random(places.length));
+    case "surprise": {
+      const ids = backgrounds([...places.keys()]);
+      return choose(ids[random(ids.length)]);
+    }
     case "tab":
       tab = i;
       showSelection();
@@ -776,18 +787,7 @@ app.addEventListener("click", async (e) => {
       snapshot();
       p.stickers = p.stickers.filter((s) => !s.fitted);
       p.face = random(faces.length);
-      p.items = p.items.map((_, j) =>
-        j === 5
-          ? -1
-          : j === 2
-            ? collections[collection].start +
-              random(collections[collection].count)
-            : j === 3
-              ? randomShoes(collection)
-              : j === 4 && collection < 2
-                ? (collection === 0 ? counts[j] / 2 : 0) + random(counts[j] / 2)
-                : random(counts[j]),
-      );
+      p.items = shuffleItems(collection, allow);
       unpack(p);
       selected = -1;
       showSelection();

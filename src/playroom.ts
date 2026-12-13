@@ -1,3 +1,4 @@
+import { type Allow, allItems } from "./selection";
 import "./playroom.css";
 import {
   createIcons,
@@ -63,10 +64,12 @@ const tool = (
   disabled = false,
 ) =>
   `<button data-room="${action}" aria-label="${label}" title="${label}" ${disabled ? "disabled" : ""}>${icon(image)}${show ? label : ""}</button>`;
+// CSS 변수 속 상대 주소가 스타일시트가 있는 assets 폴더를 가리키지 않게 한다.
+const roomRoot = new URL(import.meta.env.BASE_URL + "rooms/", document.baseURI).href;
 const src = (id: number, on = false) =>
-  `${import.meta.env.BASE_URL}rooms/piece${2 * id + Number(on)}.webp`;
+  `${roomRoot}piece${2 * id + Number(on)}.webp`;
 const background = (i: number) =>
-  `${import.meta.env.BASE_URL}rooms/theme${i}.webp`;
+  `${roomRoot}theme${i}.webp`;
 const placeStyle = (p: Piece) => {
   const { w, h } = bounds(p);
   return `left:${p.x}%;bottom:${100 - p.y}%;width:${w}%;height:${h}%`;
@@ -121,6 +124,7 @@ export function mountRoom(
   toast: (s: string) => void,
   motion: boolean,
   invite?: string,
+  allow: Allow = allItems,
 ) {
   let rooms: Rooms;
   try {
@@ -129,6 +133,10 @@ export function mountRoom(
     rooms = initialRooms();
     toast("저장 공간을 확인해 주세요.");
   }
+  if (!allow("theme", rooms.theme)) rooms.theme = 0;
+  const furnitureIds = [...furniture.keys()].filter((i) =>
+    allow("furniture", i),
+  );
   const items = () => rooms.layouts[rooms.theme];
   const pageOf = (p: Piece) => pages.find((q) => q.id === p.page)!;
   const history: Piece[][] = [];
@@ -253,7 +261,7 @@ export function mountRoom(
       .forEach((el, k) => el.setAttribute("aria-pressed", String(k === tab)));
     tray.className = "room-choices category" + tab;
     if (tab === 0)
-      tray.innerHTML = [...furniture.keys()]
+      tray.innerHTML = furnitureIds
         .sort(
           (a, b) =>
             Number(b >= 15) - Number(a >= 15) ||
@@ -274,14 +282,15 @@ export function mountRoom(
           .join("") +
         `<button data-act="new" class="new-guest">${icon("plus")}인형 만들기</button>`;
     } else
-      tray.innerHTML = themes
+      tray.innerHTML = [...themes.keys()]
+        .filter((i) => allow("theme", i))
         .map(
-          (name, i) =>
-            `<button data-room="theme:${i}" aria-pressed="${rooms.theme === i}"><img src="${background(i)}" alt="">${name}</button>`,
+          (i) =>
+            `<button data-room="theme:${i}" aria-pressed="${rooms.theme === i}"><img src="${background(i)}" alt="">${themes[i]}</button>`,
         )
         .join("");
     note.textContent = [
-      `가구 ${furniture.length}종 · 눌러서 방에 놓아요`,
+      `가구 ${furnitureIds.length}종 · 눌러서 방에 놓아요`,
       pages.length
         ? "작품집에서 인형을 골라요"
         : "인형을 완성하고 방에 데려와요",

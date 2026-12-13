@@ -1033,3 +1033,84 @@ output:not(:empty) {
 .bgm .voice-toggle:not(.on) {
   color: #9b8a93;
 }
+
+.cover-pair,
+.trial-actions {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 330px);
+}
+.cover-pair button,
+.trial-actions button {
+  flex: 1;
+  padding: 6px;
+  white-space: nowrap;
+  font-size: clamp(15px, 4vw, 18px);
+}
+.trial-list {
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 2px 3px 10px;
+  gap: 10px;
+}
+.trial-list button,
+.trial-intro {
+  width: min(100%, 580px);
+  text-align: left;
+  padding: 8px;
+  gap: 12px;
+  flex: none;
+}
+.trial-intro {
+  text-align: center;
+  line-height: 1.4;
+  font-size: 16px;
+}
+.trial-intro strong {
+  color: var(--pink);
+  display: block;
+  font-size: 22px;
+}
+.trial-list img {
+  width: clamp(56px, 16vw, 80px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.trial-list img.trial-pet {
+  object-fit: contain;
+  background: #fff0ec;
+}
+.trial-list button span {
+  flex: 1;
+  font-size: clamp(15px, 4vw, 19px);
+  word-break: keep-all;
+}
+.trial-list small {
+  display: block;
+  color: #7e5f74;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.trial-list b {
+  border-radius: 20px;
+  background: #f5edf2;
+  padding: 8px 10px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.trial-list [aria-pressed="true"] {
+  border-color: var(--pink);
+  background: #fff6f6;
+}
+.trial-list [aria-pressed="true"] b {
+  background: var(--pink);
+  color: white;
+}
+.trial-actions {
+  padding-bottom: 12px;
+}
+.trial header > div {
+  flex: 1;
+}
