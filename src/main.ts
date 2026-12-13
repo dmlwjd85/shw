@@ -85,8 +85,8 @@ function toast(msg: string) {
 const bubble = mountBubble();
 const speaker = createSpeaker();
 let lastActive = Date.now();
-function say(cue: Cue) {
-  bubble.show(speaker.say(cue));
+function say(cue: Cue, target?: Element) {
+  bubble.show(speaker.say(cue), target);
 }
 const key = "shw.book.1";
 let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
@@ -383,7 +383,7 @@ function album() {
 }
 function render() {
   stopMotion();
-  if (screen === "room" || screen === "themes") bubble.hide();
+  bubble.hide();
   app.className = screen + " theme" + book.cover;
   if (screen === "room") {
     stopMotion = mountRoom(app, book.pages, toast, motionOn, invite);
@@ -428,7 +428,6 @@ function render() {
       Image: Photo,
     },
   });
-  bubble.reposition();
 }
 function go(to: Screen) {
   clearInterval(play);
@@ -585,7 +584,7 @@ app.addEventListener("click", async (e) => {
     (e.target as Element).closest(".canvas,.cover .portrait") &&
     !(e.target as Element).closest(".sticker,.hand-target")
   )
-    return say({ type: "tap" });
+    return say({ type: "tap" }, e.target as Element);
   if (!b?.dataset.act || b.disabled) return;
   const [act, num] = b.dataset.act!.split(":"),
     i = Number(num);
