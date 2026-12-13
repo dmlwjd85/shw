@@ -1,12 +1,16 @@
+import { frames } from "./eyewear";
 import {
   type Hand,
   faces,
   firstHat,
   firstLongSkirt,
+  firstSeasonal,
+  hasCuffs,
   isHat,
   type Page,
   type Sticker,
   type Held,
+  type Worn,
 } from "./content";
 // A 320 × 500 paper doll. All wardrobe, scene and PNG layers share this coordinate system.
 const sprites = import.meta.glob<string>("./sprites/*.webp", {
@@ -35,9 +39,16 @@ let serial = 0;
 // the ankle to the sole. Keep the hips aligned, even on the bent leg.
 function shoes(n: number, hem?: number) {
   const width = [
-    96, 96, 99, 96, 97, 97, 96, 96, 100, 96, 99, 97, 100, 97, 97, 97,
+    96, 96, 99, 96, 97, 97, 96, 96, 100, 96, 99, 97, 100, 97, 97, 97, 86, 86,
+    86, 94, 90, 94,
   ][n];
-  const legs = image("shoe" + n, 160 - width * 0.62, 270, width, 215);
+  const legs = image(
+    "shoe" + n,
+    160 - width * (n >= 16 ? 0.555 : 0.62),
+    270,
+    width,
+    215,
+  );
   if (!hem) return legs;
   const id = "hem" + serial++;
   return `<defs><linearGradient id="${id}shade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#733850" stop-opacity=".37"/><stop offset="1" stop-color="#853852" stop-opacity="0"/></linearGradient><mask id="${id}mask" style="mask-type:alpha"><use href="#${id}legs"/></mask><g id="${id}legs">${legs}</g></defs><use href="#${id}legs"/><rect x="96" y="${hem - 14}" width="108" height="35" fill="url(#${id}shade)" mask="url(#${id}mask)"/>`;
@@ -359,8 +370,31 @@ const maxiFits = [
   [479, 967, 242, 210, 288, 369, 403, 199, 329],
   [454, 967, 231, 182, 290, 362, 405, 186, 324],
 ];
+// Cuffs measured on the same 200 × 280 reference grid as fittings above.
+// The summer dresses use full arms under the puff sleeves.
+const seasonalFits: Record<number, number[]> = {
+  38: [100, 81, 152, 181, 216],
+  39: [103, 82, 153, 183, 215],
+  40: [101, 81, 152, 185, 216],
+  41: [101, 82, 151, 185, 211],
+  42: [104, 82, 152, 187, 212],
+  43: [102, 84, 151, 184, 212],
+  // Raincoats and knits
+  50: [102, 81, 153, 188, 215],
+  51: [102, 82, 153, 188, 218],
+  52: [102, 83, 153, 187, 216],
+  53: [102, 81, 148, 189, 208],
+  54: [102, 83, 149, 188, 210],
+  55: [102, 83, 148, 188, 210],
+  56: [103, 82, 146, 185, 208],
+  57: [102, 83, 145, 186, 210],
+  58: [103, 87, 146, 187, 211],
+  59: [103, 80, 147, 187, 205],
+  60: [103, 81, 146, 183, 203],
+  61: [102, 85, 143, 188, 207],
+};
 function clothing(n: number) {
-  if (n < 20)
+  if (!hasCuffs(n))
     return {
       dress:
         n === 4
@@ -372,7 +406,7 @@ function clothing(n: number) {
       dy: n === 4 ? 272 : 272.5,
       hem: n === 4 ? 352 : 336,
     };
-  if (n >= firstLongSkirt) {
+  if (n >= firstLongSkirt && n < firstSeasonal) {
     const [sw, sh, collar, bx, by, hx, hy, w, h] = maxiFits[n - firstLongSkirt];
     const px = (u: number) => 160 + ((u - collar) * w) / sw;
     const py = (v: number) => 124 + (v * h) / sh;
@@ -385,7 +419,8 @@ function clothing(n: number) {
       hem: 124 + h,
     };
   }
-  const [collar, bx, by, hx, hy] = fittings[n - 20];
+  const [collar, bx, by, hx, hy] =
+    n >= firstSeasonal ? seasonalFits[n] : fittings[n - 20];
   const sx = 64 / (hx - collar),
     sy = 159 / hy;
   const dress = image("d" + n, 160 - collar * sx, 124, 200 * sx, 280 * sy);
@@ -412,6 +447,24 @@ const grips: Record<number, [number, number, number, number]> = {
   3: [-8, -31, 50, 56],
   5: [-8.4, -29.5, 48, 56],
   8: [-8, -29, 50, 56],
+  12: [-31, -5, 60, 89],
+  13: [-32, -5, 63, 85],
+  14: [-33, -5, 65, 87],
+  15: [-34, -5, 66, 86],
+  16: [-35, -5, 67, 86],
+  17: [-33, -5, 65, 86],
+  18: [-8, -31, 48, 59],
+  19: [-8, -31, 48, 59],
+  20: [-8, -31, 50, 58],
+  21: [-8, -32, 50, 60],
+  22: [-8, -32, 47, 60],
+  23: [-8, -31, 52, 60],
+  24: [-32, -5, 63, 86],
+  25: [-23, -5, 47, 89],
+  26: [-34, -5, 66, 89],
+  27: [-19, -5, 38, 88],
+  28: [-28, -5, 56, 90],
+  29: [-31, -5, 62, 86],
 };
 // The painted fingers and wrist stay at their original scale. Widen the
 // prop gradually through its handle, then scale the rest uniformly.
@@ -427,7 +480,31 @@ const handles: Record<number, number[]> = {
   6: [-4, 22, 9],
   9: [0, 22, 7],
   11: [-2, 26, 7],
+  12: [-1, 27, 9],
+  13: [-1, 27, 9],
+  14: [0, 27, 9],
+  15: [-1, 27, 9],
+  16: [0, 27, 9],
+  17: [0, 27, 9],
+  18: [23, 1, 8],
+  19: [21, 1, 8],
+  20: [22, 1, 8],
+  21: [22, 1, 8],
+  22: [22, 1, 8],
+  23: [22, 1, 8],
+  24: [0, 27, 9],
+  25: [0, 27, 9],
+  26: [0, 27, 9],
+  27: [0, 27, 9],
+  28: [0, 27, 9],
+  29: [0, 27, 9],
 };
+// Match the prop's natural handle angle to the forearm. The short-sleeve
+// microphone already includes its full forearm and keeps its painted angle.
+function wristPose(prop: number, cuff: boolean) {
+  if (prop === 1) return { angle: cuff ? -6 : 0, lift: 0 };
+  return { angle: prop >= 18 ? -21 : -18, lift: cuff ? -2 : 0 };
+}
 function grip(
   held: Held,
   side: Hand,
@@ -441,10 +518,13 @@ function grip(
   // The microphone is painted on an uninterrupted arm. Only the prop
   // and hand belong in the hit area, so the sprite extends beyond it.
   const mic = prop === 1;
-  const name = "grip" + prop + "_" + tan;
-  const sprite = mic
-    ? image(name, x - 42, y - 75, 87, 96)
-    : image(name, x + dx, y + dy, w, h);
+  const name = "grip" + prop + (prop < 12 ? "_" + tan : "");
+  const sprite =
+    tan && prop >= 12
+      ? tintHand(name, x + dx, y + dy, w, h, prop)
+      : mic
+        ? image(name, x - 42, y - 75, 87, 96)
+        : image(name, x + dx, y + dy, w, h);
   const delta = (held.scale?.[side] ?? 0) / 10;
   const id = "handle" + serial++;
   const [cx, offset, len] = handles[prop];
@@ -487,6 +567,11 @@ function grip(
       ).join("") +
       band(len, 110, delta, 1 + delta);
   }
+  // Pivot the entire grasp at the cuff, keeping the hand and prop together.
+  if (side === "bent") {
+    const { angle, lift } = wristPose(prop, Boolean(clip));
+    drawing = `<g transform="translate(0 ${lift}) rotate(${angle} ${x} ${y})">${drawing}</g>`;
+  }
   return `<g data-hand="${side}"${clip ? ` clip-path="url(#${clip})"` : ""}>${drawing}</g>`;
 }
 function clipped(id: string, d: string, content: string) {
@@ -510,12 +595,14 @@ function hands(
     held.down === undefined
       ? image("arm" + (tan * 2 + 1), 196.5, 194.5, 39, 115, "none", r)
       : grip(held, "down", tan, 224, 283, r);
-  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 V140 H260 V330 H${x - 10}Z`;
+  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 L${x - 14} 140 H260 V330 H${x - 10}Z`;
   const right = "M160 283H215Q223 277.5 234 281.5H310V424H160Z";
   return `<defs><clipPath id="${l}"><path d="${left}"/></clipPath><clipPath id="${r}"><path d="${right}"/></clipPath></defs><g class="hands">${bent}<g transform="translate(${dx - 224} ${dy - 283})">${hanging}</g></g>`;
 }
 function neckline(id: string, n: number) {
-  if (n < 20) return "";
+  if (!hasCuffs(n)) return "";
+  if (n === 59 || n === 60)
+    return `<path d="M149 121L148 130Q160 139 172 130L171 121Z" fill="url(#${id}throat)"/>`;
   const edge = [
     "M149 123L148 128Q150 134 160 140Q170 134 171 128L171 123",
     "M149 123V129Q151 135 160 139Q169 133 170 129L170 123",
@@ -535,11 +622,11 @@ function neckline(id: string, n: number) {
     "M149 123L147 126Q160 134 173 126L171 123",
     "M149 123L147 126Q160 135 173 126L171 123",
     "M149 123L147 127Q160 134 173 127L171 123",
-  ][n - 20];
+  ][n >= firstSeasonal ? 2 : n - 20];
   return `<path d="${edge}Z" fill="url(#${id}throat)" />`;
 }
 function micWrist(n: number, fit: ReturnType<typeof clothing>) {
-  if (n >= 20) return { x: fit.x, y: fit.y };
+  if (hasCuffs(n)) return { x: fit.x, y: fit.y };
   return n === 4 ? { x: 141, y: 230 } : { x: 133, y: 231 };
 }
 export function handBox(n: number, held: Held, side: Hand) {
@@ -555,7 +642,14 @@ export function handBox(n: number, held: Held, side: Hand) {
     h + (bent ? -oy - offset - len : oy + h - offset - len) * delta;
   const left = (bent ? bx : dx) + ox + (ox - center) * delta;
   const top = (bent ? by : dy) + oy - (bent ? height - h : 0);
-  return `left:${left / 3.2}%;top:${top / 5}%;width:${(w * (1 + delta)) / 3.2}%;height:${height / 5}%`;
+  const width = w * (1 + delta);
+  const box = `left:${left / 3.2}%;top:${top / 5}%;width:${width / 3.2}%;height:${height / 5}%`;
+  if (!bent) return box;
+  const { angle, lift } = wristPose(prop, hasCuffs(n));
+  return (
+    box +
+    `;transform-origin:${(100 * (bx - left)) / width}% ${(100 * (by - top)) / height}%;transform:translateY(${(100 * lift) / height}%) rotate(${angle}deg)`
+  );
 }
 // Each short-sleeve arm includes its own bracelet, wrist and fingertips.
 // Only bring the sleeves forward, leaving the hands on top of the skirt.
@@ -565,6 +659,7 @@ function shortSleeves(
   tan: number,
   fit: ReturnType<typeof clothing>,
   held: Held,
+  straps: string,
 ) {
   const ball = n === 4;
   const bent = image(
@@ -624,12 +719,18 @@ function shortSleeves(
       ? ""
       : clipped(
           id + "bracelet",
-          `M${bx - 7} ${by + 12}L${bx + 9} ${by - 10}V140H250V300H100V${by + 12}Z`,
+          `M${bx - 7} ${by + 12}L${bx + 9} ${by - 10}L${bx - 16} 140H250V300H100V${by + 12}Z`,
           grip(held, "bent", tan, bx, by),
         );
+  // Thread the strap under the exposed forearm, then restore just the
+  // upper part above the puff sleeve.
+  const bag = straps ? `<g id="${id}straps">${straps}</g>` : "";
+  const top = straps
+    ? `<use href="#${id}straps" clip-path="url(#${id}sleeve)"/>`
+    : "";
   const base =
     micArm +
-    `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/><g class="hands">${left}${right}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>`;
+    `<defs><clipPath id="${id}sleeve"><rect x="45" width="230" height="${ball ? 167 : 197}"/></clipPath><g id="${id}base">${dress}</g></defs><use href="#${id}base"/>${bag}<g class="hands">${left}${right}</g><use href="#${id}base" clip-path="url(#${id}sleeve)"/>${top}`;
   return { base, front };
 }
 // Reflected light by scene, applied to the portrait and fitted pieces.
@@ -648,6 +749,10 @@ const light = [
   [146, 220, 255],
   [204, 202, 250],
   [225, 181, 255],
+  [255, 210, 218],
+  [255, 219, 146],
+  [144, 186, 245],
+  [182, 206, 255],
 ];
 function lighting(bg: number, content: string) {
   const id = "light" + serial++;
@@ -671,11 +776,12 @@ export function art(
   overlays = "",
   held: Held = {},
   face = 0,
+  worn: Worn = {},
 ) {
   const [a, b, n, d, e, p] = items;
   const svg = (box: string, s: string) =>
     `<svg viewBox="${box}" xmlns="http://www.w3.org/2000/svg" class="doll">${s}</svg>`;
-  const stage = n >= 20;
+  const stage = hasCuffs(n);
   const fit = clothing(n);
   const { dress, hem } = fit;
   if (part === 0 || part === 1) {
@@ -692,14 +798,27 @@ export function art(
   }
   if (part === 2)
     return svg(
-      n >= firstLongSkirt
+      n >= firstLongSkirt && n < firstSeasonal
         ? "53 118 214 344"
         : stage
           ? "65 118 190 242"
           : "59 118 202 244",
       dress,
     );
-  if (part === 3) return svg("91 397 117 95", shoes(d));
+  if (part === 3)
+    return svg(d >= 16 ? "100 364 120 128" : "91 397 117 95", shoes(d));
+  if (part === 8)
+    return svg("-39 -26 78 52", frames(worn.glasses!, "lens" + serial++));
+  if (part === 9)
+    return svg(
+      "0 0 140 120",
+      image("bag" + worn.bag, 5, 5, 130, 110, "xMidYMid meet"),
+    );
+  if (part === 7 && items[7] >= 12)
+    return svg(
+      "0 0 140 120",
+      image("grip" + items[7], 5, 5, 130, 110, "xMidYMid meet"),
+    );
   if (part === 4 && isHat(e))
     return svg("83 0 154 151", hatHead(a, e, face).front);
   if (part >= 4) {
@@ -721,16 +840,22 @@ export function art(
     part ? `<g transform="translate(0 ${headDrop})">${part}</g>` : "";
   // Carry the raised grip in front of long curls while keeping its motion
   // attached to the sleeve. The open hand stays underneath the hair.
+  const bag = bagLayers(worn.bag, n);
   const layers = stage
-    ? { base: dress + neckline(id, n), front: hands(id, fit, a, held) }
-    : shortSleeves(id, n, a, fit, held);
+    ? {
+        base: dress + neckline(id, n) + bag.front,
+        front: hands(id, fit, a, held),
+      }
+    : shortSleeves(id, n, a, fit, held, bag.front);
   const carry = held.bent !== undefined;
-  const outfit = `<g class="gown">${layers.base}${carry ? "" : layers.front}</g>${align(hair.front)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+
+  const glasses = spectacles(a, isHat(e) ? 16 + e - firstHat : b, worn.glasses);
+  const outfit = `<g class="gown">${layers.base}${carry ? "" : layers.front}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
   const figure =
     `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
       <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>` +
     shoes(d, hem) +
-    `<g class="breathe">${align(hair.back)}${neck}${outfit}</g>${pet}` +
+    `<g class="breathe">${bag.back}${align(hair.back)}${neck}${outfit}</g>${pet}` +
     overlays;
   return svg("0 0 320 500", bg === undefined ? figure : lighting(bg, figure));
 }
@@ -743,5 +868,122 @@ export function illustration(page: Page) {
       return s.fitted ? `<g class="fitted">${shape}</g>` : shape;
     })
     .join("");
-  return art(page.items, -1, page.bg, overlays, page.held, page.face);
+  return art(
+    page.items,
+    -1,
+    page.bg,
+    overlays,
+    page.held,
+    page.face,
+    page.worn,
+  );
+}
+
+function spectacles(a: number, portrait: number, n?: number) {
+  if (n === undefined) return "";
+  const [cx, eye, width] = features[a][portrait];
+  return `<g class="spectacles" transform-origin="0 0"><g transform="translate(${cx} ${portraitY(a, portrait, eye) + 0.65}) scale(${width / 60})">${frames(n, "lens" + serial++)}</g></g>`;
+}
+
+// New accessories share a single painting across both dolls. Apply the
+// complexion to the grip only, leaving the body of the prop unchanged.
+function tintHand(
+  name: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  prop: number,
+) {
+  const id = "skin" + serial++;
+  const raised = prop >= 18 && prop < 24;
+  const [left, right] =
+    prop === 27 ? [12, 90] : prop === 25 ? [15, 83] : [26, 74];
+  const region = raised
+    ? "M0 39L33 58L52 55L73 57Q82 62 73 84L48 88L0 73Z"
+    : `M${left} 0H${right}V30L57 37H36L${left} 33Z`;
+  return `<g transform="translate(${x} ${y}) scale(${w / 100} ${h / 100})">
+ <defs><filter id="${id}" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".91"/><feFuncG type="linear" slope=".77"/><feFuncB type="linear" slope=".65"/></feComponentTransfer></filter>
+ <clipPath id="${id}grasp"><path d="${region}"/></clipPath><g id="${id}picture">${image(name, 0, 0, 100, 100)}</g></defs>
+ <use href="#${id}picture"/><use href="#${id}picture" filter="url(#${id})" clip-path="url(#${id}grasp)"/></g>`;
+}
+
+function bagLayers(n: number | undefined, outfit: number) {
+  if (n === undefined) return { front: "", back: "" };
+  const [edge, leather] = [
+    ["#a64e70", "#fcaac0"],
+    ["#1c203c", "#414c82"],
+    ["#466d62", "#8cbba0"],
+    ["#552e26", "#975032"],
+    ["#b6816e", "#ffe6cb"],
+    ["#7951ab", "#ceabf6"],
+    ["#ac5b76", "#f8adba"],
+    ["#683519", "#b36737"],
+    ["#834b99", "#d69de6"],
+    ["#384d71", "#7597c1"],
+    ["#292033", "#494459"],
+    ["#a41e37", "#df4a58"],
+  ][n];
+  const grad = "strap" + serial++;
+  const shade = `<defs><linearGradient id="${grad}" x1="0" y1="0" x2="0" y2="1">
+ <stop stop-color="${edge}"/><stop offset=".1" stop-color="${leather}"/><stop offset=".45" stop-color="${leather}"/><stop offset="1" stop-color="${edge}"/></linearGradient></defs>`;
+  const strap = (
+    d: string,
+    w: number,
+  ) => `<g fill="none" stroke-linejoin="round" stroke-linecap="butt">
+ <path d="${d}" transform="translate(1 1)" stroke="#3c182c" stroke-opacity=".25" stroke-width="${w + 2}"/>
+ <path d="${d}" stroke="${edge}" stroke-width="${w + 1.7}"/>
+ <path d="${d}" stroke="url(#${grad})" stroke-width="${w}"/>
+ <path d="${d}" transform="translate(${1.1 - w * 0.5} 0)" stroke="#fff6e6" stroke-opacity=".68" stroke-width=".72" stroke-dasharray="1.5 1.4"/></g>`;
+  const buckle = `<rect x="-5.8" y="-2.6" width="11.6" height="5.2" rx="1" fill="none" stroke="#7c452b" stroke-width="2.1"/><rect x="-5.8" y="-2.6" width="11.6" height="5.2" rx="1" fill="none" stroke="#ffe19a" stroke-width="1.45"/>`;
+  const short = !hasCuffs(outfit);
+  // Painted shoulder seam at x=124 / x=196 on each dress (in doll units).
+  const y = [
+    127, 127, 127, 127, 139, 126, 127, 125, 125, 126, 125, 125, 125, 125, 125,
+    125, 124, 125, 125, 125, 141, 140, 140, 141, 142, 141, 144, 140, 128, 140,
+    139, 136, 140, 141, 140, 141, 140, 141, 141, 142, 140, 139, 141, 134, 127,
+    127, 127, 127, 127, 126, 136, 141, 142, 135, 143, 142, 149, 146, 147, 132,
+    144, 146,
+  ][outfit];
+  const seam = outfit === 4 ? 129 : 124;
+  const start = seam + 4;
+
+  if (n < 6) {
+    // Keep the pack and its charms behind both arms. The padded straps wrap
+    // over the shoulder seams and narrow before they disappear under the arms.
+    const width = short ? 140 : 149;
+    const end = short ? 170 : 180;
+    const shoulder = `<g>
+  <path d="M${seam - 6} ${y + 2} q3 -6 12 -4 Q140 ${y + 2} 133 ${end + 3} L${short ? 119 : 118} ${end + 10} q-2 -3 3 -8 Q130 ${y + 7} ${seam - 6} ${y + 2}Z" fill="url(#${grad})" stroke="${edge}" stroke-width="1.2"/>
+  <path d="M${seam - 4} ${y + 1} Q${start + 9} ${y - 7} 130 ${end + 1}" fill="none" stroke="#fff8e5" stroke-opacity=".72" stroke-width="1.2" stroke-dasharray="1.7 1.2"/>
+  <g transform="translate(128 ${end}) rotate(22)">${buckle}</g></g>`;
+    return {
+      back: `<g class="pack">${image("bag" + n, 160 - width / 2, Math.max(137, y - 5), width, 109)}</g>`,
+      front: `<g class="straps">${shade}${shoulder}<g transform="translate(320 0) scale(-1 1)">${shoulder}</g></g>`,
+    };
+  }
+  const cat = n === 8;
+  const ringY = cat ? 266 : 262;
+  const height = [48, 50, 64, 51, 55, 52][n - 6];
+  const inner = n === 7 || n === 10 ? 128 : 131;
+  const outer = n === 7 || n === 10 ? 80 : 77;
+  // At x=110 the returning strap meets the bottom of the painted sleeve.
+  const exit = short
+    ? 225
+    : [
+        232, 224, 226, 235, 236, 229, 235, 232, 229, 231, 227, 229, 217, 219,
+        217, 213, 215, 216, 236, 241, 237, 235, 238, 237, 0, 0, 0, 0, 0, 0, 235,
+        233, 234, 235, 233, 233, 235, 229, 232, 237, 235, 231,
+      ][outfit - 20];
+  const fold = outfit >= 32 && outfit < 38 ? 177 : 191;
+  const near = `M${seam - 3} ${y + 2} Q${start + 4} ${y - 6} ${start + 2} ${y + 13}`;
+  const front = short
+    ? strap(near + ` Q126 175 110 203 Q101 221 ${inner} ${ringY}`, 4.8)
+    : strap(near + ` Q130 173 116 ${fold}`, 4.8) +
+      strap(`M110 ${exit - 1.7} L${inner} ${ringY}`, 4.5);
+  // The near strap slips under the folded arm and emerges next to the hip.
+  return {
+    back: `<g class="pack">${shade}${strap(`M${outer} ${ringY} Q91 195 ${seam} ${y + 2}`, 4)}</g>`,
+    front: `<g class="shoulder-bag">${front}${image("bag" + n, 72, cat ? 255 : 259, 64, height)}</g>`,
+  };
 }

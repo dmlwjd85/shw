@@ -717,10 +717,6 @@ output:not(:empty) {
 .canvas > .doll {
   filter: none;
 }
-.collections.accessories button {
-  padding-inline: clamp(6px, 1.5vw, 12px);
-  white-space: nowrap;
-}
 .closet .unhat {
   font-size: 14px;
   padding-inline: 10px;
@@ -782,8 +778,57 @@ output:not(:empty) {
   box-shadow: 0 2px 4px #63203e40;
 }
 
-.collections.outfits button {
-  padding-inline: clamp(7px, 2.5vw, 18px);
+.collections.outfits,
+.collections.accessories {
+  width: 100%;
+}
+.collections.outfits button,
+.collections.accessories button {
+  flex: auto;
+  min-width: 0;
+  padding-inline: 0;
   white-space: nowrap;
-  gap: 4px;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .themes nav button {
+    white-space: nowrap;
+    flex: auto;
+    padding-inline: 4px;
+  }
+  .collections.outfits,
+  .collections.accessories {
+    gap: 1px;
+  }
+}
+.weather {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fall {
+  animation: falling linear infinite;
+}
+@keyframes falling {
+  to {
+    transform: translate(var(--wind), 500px);
+  }
+}
+.sunshine {
+  background: radial-gradient(ellipse at 16% 30%, #fffacf70, transparent 55%);
+  animation: sunlight 2.6s ease-in-out alternate infinite;
+}
+@keyframes sunlight {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@media (max-width: 380px) {
+  .collections.accessories button {
+    font-size: 13px;
+  }
 }
