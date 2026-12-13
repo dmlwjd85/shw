@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">별빛 옷장</string>
     <string name="title_activity_main">별빛 옷장</string>
-    <string name="package_name">io.github.dmlwjd85.shw</string>
-    <string name="custom_url_scheme">io.github.dmlwjd85.shw</string>
+    <string name="package_name">com.jjaem.shw</string>
+    <string name="custom_url_scheme">com.jjaem.shw</string>
 </resources>

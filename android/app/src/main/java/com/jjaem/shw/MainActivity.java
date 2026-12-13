@@ -1,4 +1,4 @@
-package io.github.dmlwjd85.shw;
+package com.jjaem.shw;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

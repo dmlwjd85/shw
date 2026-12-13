@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+// 출시와 결제 상품 목록이 같은 앱 ID를 사용하도록 한 곳에서 읽는다.
+def storeApp = new groovy.json.JsonSlurper().parse(rootProject.file('../capacitor.config.json'))
+
 def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
@@ -8,10 +11,10 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "io.github.dmlwjd85.shw"
+    namespace = storeApp.appId
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.dmlwjd85.shw"
+        applicationId = storeApp.appId
         minSdkVersion rootProject.ext.minSdkVersion
         // 스토어에 올릴 때마다 versionCode는 이전보다 커야 한다. 자동 빌드가 -PshwVersionCode로 넣어 준다.
         versionCode Integer.parseInt((project.findProperty('shwVersionCode') ?: '1').toString())

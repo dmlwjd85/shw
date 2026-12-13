@@ -8,7 +8,7 @@
 
 | 무엇 | 어디 |
 | --- | --- |
-| 앱 정보(앱 ID `io.github.dmlwjd85.shw`, 이름 `별빛 옷장`) | `capacitor.config.json` |
+| 앱 정보(앱 ID `com.jjaem.shw`, 이름 `별빛 옷장`) | `capacitor.config.json` |
 | 안드로이드 프로젝트(아이콘, 권한, 버전, 서명 설정) | `android/` |
 | 앱에서만 달라지는 동작 | `src/platform.ts`의 `isApp`, `src/photo.ts`, `src/native.ts` |
 | 앱용 화면 묶음 | `npm run build:app` → `dist-app/` (저장소에는 올리지 않음) |
@@ -23,16 +23,21 @@
 
 작품은 웹과 같이 기기 안에만 저장됩니다. 앱을 지우면 작품도 지워집니다.
 
-앱 ID는 스토어에 한 번 올리면 바꿀 수 없습니다. 바꾸려면 첫 제출 전에 `capacitor.config.json`, `android/app/build.gradle`, `android/app/src/main/res/values/strings.xml`, `android/app/src/main/java/` 아래 폴더 이름을 함께 바꿉니다.
+## 구글 플레이 앱과 상품 구분
+
+별빛 옷장의 정식 Application ID는 `com.jjaem.shw`이며 배포 파일은 Android App Bundle(AAB)입니다. 출시 버전과 인앱결제 연동에 같은 ID를 사용합니다. `capacitor.config.json`의 appId를 Gradle과 상품 목록 생성기가 함께 읽습니다. 기존 체험판과 웹의 저장 기록은 새 앱으로 자동 이전되지 않습니다.
+
+확장팩 5개와 전집의 상품 ID는 [상품 구성표](../PACKS.md)에 정리되어 있습니다. AAB 및 빌드 결과에 들어 있는 `play-products.json`은 연동을 위한 참조 목록입니다. 실제 상품은 이 패키지에 해당하는 Play Console 앱에 등록하며, 결제 요청과 구매 검증에도 같은 패키지명을 사용합니다. 상품 ID는 패키지명과 별개입니다. 현재 AAB는 기본 118종만 제공하며, 결제창이나 실제 구매 복원은 아직 연결하지 않았습니다.
 
 ## 앱 만들기
 
 ### GitHub에서 (컴퓨터에 아무것도 설치하지 않음)
 
-1. 저장소의 Actions 탭에서 Android 워크플로를 고르고 Run workflow를 누릅니다. 버전 이름을 적습니다(예: 1.0.0).
+1. 앱 변경 PR에서 Android 워크플로가 자동 실행됩니다. 워크플로가 기본 브랜치에 포함된 뒤에는 Actions 탭에서 Android를 고르고 Run workflow로 버전을 지정할 수 있습니다.
 2. 끝나면 실행 화면 아래 Artifacts에서 내려받습니다.
    - `shw-test-apk`: 휴대폰에 바로 설치해 보는 시험용 앱입니다.
-   - `shw-play-aab`: 구글 플레이에 올리는 파일입니다. 아래의 업로드 키를 등록한 뒤에만 만들어집니다.
+   - `shw-unsigned-aab`에는 미서명 `shw-release-unsigned.aab`, 상품 목록, SHA256SUMS가 들어 있습니다. AAB는 휴대폰에서 바로 설치할 수 없으며 구글 플레이 제출에는 업로드 키 서명이 필요합니다.
+   - `shw-play-aab`는 아래의 업로드 키를 등록하고 수동 실행할 때 생성하는 서명된 `shw-release.aab`입니다. 두 빌드 모두 bundletool로 검증합니다.
 
 스토어에 올릴 때마다 필요한 버전 번호(versionCode)는 실행 횟수로 자동으로 올라갑니다.
 
@@ -43,7 +48,8 @@ Node.js 24와 Android Studio가 필요합니다.
 ```sh
 npm ci
 npm run android:sync   # 앱용 화면을 빌드해 android/에 복사
-npx cap open android   # Android Studio에서 열기
+cd android
+./gradlew bundleRelease  # app/build/outputs/bundle/release/app-release.aab
 ```
 
 ## 구글 플레이에 올리기 전에 직접 하실 일
@@ -84,7 +90,7 @@ npx cap open android   # Android Studio에서 열기
 이 구조에는 아직 광고와 결제 코드가 들어 있지 않습니다. 넣을 때 필요한 것은 다음과 같습니다.
 
 - **광고**: 애드몹 계정에서 받은 앱 ID와 광고 단위 ID. 어린이 대상 설정으로 요청합니다.
-- **인앱결제**: 무엇을 얼마에 팔지. 상품은 결제 기능이 들어간 빌드를 플레이 콘솔에 올린 뒤에 등록할 수 있습니다.
+- **인앱결제**는 보호자 확인, Google Play Billing 연결, 거래 검증과 복원, 스토어 테스트가 남아 있습니다.
 - **로그인**: 결제에는 앱 로그인이 필요 없습니다. 기기의 플레이스토어에 로그인된 구글 계정으로 결제되고, 구매 내역도 그 계정에 남아 다시 설치해도 복원할 수 있습니다. 작품을 여러 기기에서 이어서 쓰게 하려는 경우에만 로그인이 필요합니다.
 
 ## 나중에 애플 앱스토어

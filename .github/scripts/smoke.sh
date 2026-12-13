@@ -3,7 +3,8 @@
 set -euo pipefail
 
 apk=apk/app-debug.apk
-pkg=io.github.dmlwjd85.shw.preview
+app_id=$(node -p 'require("./capacitor.config.json").appId')
+pkg="$app_id.preview"
 out=smoke
 mkdir -p "$out"
 
@@ -59,7 +60,7 @@ settled() {
 
 adb install -r "$apk"
 settled boot > /dev/null
-adb shell am start -W -n "$pkg/io.github.dmlwjd85.shw.MainActivity"
+adb shell am start -W -n "$pkg/$app_id.MainActivity"
 sleep 25
 expect_screen() {
   for attempt in {1..6}; do
