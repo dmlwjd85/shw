@@ -18,7 +18,7 @@ import {
 } from "./rooms";
 
 it("가구마다 두 동작이 있고 열린 상태도 가장자리에서 잘리지 않는다", () => {
-  expect(furniture.length).toBe(15);
+  expect(furniture.length).toBe(18);
   furniture.forEach((f) => expect(new Set(f.actions).size).toBe(2));
   for (let i = actor; i < furniture.length; i++)
     for (const size of [0.4, 1, 2]) {

@@ -39,6 +39,7 @@ export function place(
     size: kind === "st" ? 16 : 23,
     angle: 0,
   };
+  if (kind === "st" && n >= 30) s.size = [35, 18, 31, 17, 17, 14][n - 30] ?? 16;
   if (kind === "acc") {
     if (isHat(n)) {
       wearHat(page, n);
@@ -54,13 +55,13 @@ export function place(
   }
   if (kind === "pet") {
     // Fill both sides from the feet up. Reuse a free spot after a move or deletion.
-    s.size = 29;
+    s.size = 26;
     if (!dropped) {
-      for (let slot = 0; slot < 10; slot++) {
-        // Start the two left-facing Arctic pets on the right.
-        const right = n === 7 || n === 8 ? slot % 2 === 0 : slot % 2 === 1;
+      for (let slot = 0; slot < 12; slot++) {
+        // Start left-facing animals on the right.
+        const right = n >= 7 ? slot % 2 === 0 : slot % 2 === 1;
         s.x = right ? 82 : 17.66;
-        s.y = 86 - Math.floor(slot / 2) * 19;
+        s.y = 100 - (Math.floor(slot / 2) + 0.5) * (100 / 6);
         if (
           // Sticker sizes use page width. Convert the vertical half-size
           // to percent of the 320 × 500 page height.

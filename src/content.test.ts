@@ -493,7 +493,7 @@ it("옛 작품에는 가방과 안경을 덧씌우지 않고, 양손에 다른 �
 it("기존 동물 번호를 유지하고 북극 동물 두 마리를 먼저 보여 준다", () => {
   expect(pets.slice(0, 3)).toEqual(["고양이", "토끼", "강아지"]);
   const ids = pets.map((_, pos) => wardrobeIndex(5, pos, 0));
-  expect(ids).toEqual([7, 8, 0, 1, 2, 3, 4, 5, 6]);
+  expect(ids).toEqual([7, 8, 9, 10, 11, 0, 1, 2, 3, 4, 5, 6]);
   const page = fresh(13);
   for (const i of ids) {
     page.items[5] = i;
@@ -525,7 +525,7 @@ it("동물은 빈자리에 붙고 저장한 위치, 방향, 크기와 회전이 
 
 it("북극 동물은 양쪽에서 왼쪽 위를 보고 아홉 마리 모두 자리가 있다", () => {
   const p = fresh(16);
-  expect(pets.slice(7)).toEqual(["아기 북극여우", "아기 북극곰"]);
+  expect(pets.slice(7, 9)).toEqual(["아기 북극여우", "아기 북극곰"]);
   for (const n of [7, 8, 0, 1, 2, 3, 4, 5, 6]) {
     const s = p.stickers[place(p, "pet", n)];
     if (n === 7 || n === 8)
