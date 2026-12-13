@@ -1030,3 +1030,6 @@ output:not(:empty) {
   background: #fffaf6;
   color: #725d6a;
 }
+.bgm .voice-toggle:not(.on) {
+  color: #9b8a93;
+}
