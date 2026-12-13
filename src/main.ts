@@ -88,6 +88,7 @@ function toast(msg: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (out.textContent = ""), 4000);
 }
+if (isApp) document.body.classList.add("native-app");
 if (isApp) void import("./native").then((m) => m.mountBackButton(dialog));
 const audio = mountBgm();
 const bubble = mountBubble();
@@ -449,6 +450,7 @@ function go(to: Screen) {
   clearInterval(play);
   play = 0;
   screen = to;
+  if (isApp) window.scrollTo(0, 0);
   selected = -1;
   render();
 }

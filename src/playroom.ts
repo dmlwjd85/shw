@@ -65,11 +65,11 @@ const tool = (
 ) =>
   `<button data-room="${action}" aria-label="${label}" title="${label}" ${disabled ? "disabled" : ""}>${icon(image)}${show ? label : ""}</button>`;
 // CSS 변수 속 상대 주소가 스타일시트가 있는 assets 폴더를 가리키지 않게 한다.
-const roomRoot = new URL(import.meta.env.BASE_URL + "rooms/", document.baseURI).href;
+const roomRoot = new URL(import.meta.env.BASE_URL + "rooms/", document.baseURI)
+  .href;
 const src = (id: number, on = false) =>
   `${roomRoot}piece${2 * id + Number(on)}.webp`;
-const background = (i: number) =>
-  `${roomRoot}theme${i}.webp`;
+const background = (i: number) => `${roomRoot}theme${i}.webp`;
 const placeStyle = (p: Piece) => {
   const { w, h } = bounds(p);
   return `left:${p.x}%;bottom:${100 - p.y}%;width:${w}%;height:${h}%`;
