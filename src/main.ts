@@ -9,6 +9,7 @@ import { trial } from "./preview";
 import { mountRoom } from "./playroom";
 import "@fontsource/jua/korean.css";
 import "./style.css";
+import "./landscape.css";
 import {
   createIcons,
   House,

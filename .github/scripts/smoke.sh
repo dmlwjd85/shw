@@ -84,3 +84,17 @@ expect_screen back "새로 꾸미기"
 tap back "아이돌 무대"
 expect_screen editor "완성"
 adb shell pidof "$pkg"
+# 편집 화면에서 가로로 전환해도 편집이 유지되는지 검사한다.
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 5
+expect_screen landscape "완성"
+python3 - "$out/landscape.png" <<'PY'
+import struct,sys
+with open(sys.argv[1],"rb") as image:
+    width,height = struct.unpack(">II",image.read(24)[16:24])
+assert width>height, (width,height)
+PY
+adb shell settings put system user_rotation 0
+sleep 4
+expect_screen portrait "완성"

@@ -1114,7 +1114,7 @@ output:not(:empty) {
 .trial header > div {
   flex: 1;
 }
-@media (max-width: 720px), (orientation: portrait) {
+@media (orientation: portrait) {
   .native-app main:not(.room) {
     height: calc(100dvh - 56px);
     min-height: 530px;

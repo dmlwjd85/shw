@@ -66,6 +66,23 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug $GRADLE_ARGS
 
+      - name: Check preview assets and signature
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "$apk"
+          python3 - "$apk" <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import sys
+          with ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              files = list(Path('dist-app').rglob('*'))
+              for path in files:
+                  if path.is_file():
+                      assert apk.read("assets/public/" + str(path.relative_to("dist-app"))) == path.read_bytes(), path
+              print(f"Checked {len(files)} bundled entries")
+          PY
+
       - name: Upload test APK
         uses: actions/upload-artifact@v7
         with:
