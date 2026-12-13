@@ -138,13 +138,17 @@ it("배경음악 설정은 저장하고 불러오며 깨진 값은 기본값으�
     getItem: (k: string) => mem.get(k) ?? null,
     setItem: (k: string, v: string) => void mem.set(k, v),
   };
-  expect(loadPrefs(store)).toEqual({ song: 0, on: true });
-  savePrefs({ song: 2, on: false }, store);
-  expect(loadPrefs(store)).toEqual({ song: 2, on: false });
-  mem.set(bgmKey, '{"song":9,"on":"yes"}');
-  expect(loadPrefs(store)).toEqual({ song: 0, on: true });
+  expect(loadPrefs(store)).toEqual({ song: 0, on: true, chimes: true });
+  savePrefs({ song: 2, on: false, chimes: true }, store);
+  expect(loadPrefs(store)).toEqual({ song: 2, on: false, chimes: true });
+  mem.set(bgmKey, '{"song":1,"on":false}');
+  expect(loadPrefs(store)).toEqual({ song: 1, on: false, chimes: true });
+  savePrefs({ song: 1, on: true, chimes: false }, store);
+  expect(loadPrefs(store)).toEqual({ song: 1, on: true, chimes: false });
+  mem.set(bgmKey, '{"song":9,"on":"yes","chimes":"no"}');
+  expect(loadPrefs(store)).toEqual({ song: 0, on: true, chimes: true });
   mem.set(bgmKey, "not json");
-  expect(loadPrefs(store)).toEqual({ song: 0, on: true });
+  expect(loadPrefs(store)).toEqual({ song: 0, on: true, chimes: true });
   expect(songs.length).toBe(3);
   expect(bgmKey).not.toBe("shw.book.1");
 });

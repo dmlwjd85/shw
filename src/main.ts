@@ -82,11 +82,12 @@ function toast(msg: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (out.textContent = ""), 4000);
 }
+const audio = mountBgm();
 const bubble = mountBubble();
 const speaker = createSpeaker();
 let lastActive = Date.now();
 function say(cue: Cue, target?: Element) {
-  bubble.show(speaker.say(cue), target);
+  if (bubble.show(speaker.say(cue), target)) audio.chime(cue.type);
 }
 const key = "shw.book.1";
 let book: { name: string; cover: number; pages: Page[]; draft?: Page } = {
@@ -846,7 +847,6 @@ setInterval(() => {
   lastActive = Date.now();
   say({ type: "idle" });
 }, 5000);
-mountBgm();
 document.addEventListener("pointerdown", (e) => {
   if (
     screen !== "edit" ||

@@ -13,10 +13,11 @@ export function mountBubble() {
     const picture =
       target?.closest(".scene,.portrait") ??
       document.querySelector(".scene,.cover .portrait");
-    if (!picture) return;
+    if (!picture) return false;
     el.textContent = text;
     picture.append(el);
     timer = window.setTimeout(hide, 2800 + text.length * 60);
+    return true;
   }
   return { show, hide };
 }
