@@ -718,7 +718,7 @@ output:not(:empty) {
   filter: none;
 }
 .collections.accessories button {
-  padding-inline: clamp(8px, 3vw, 18px);
+  padding-inline: clamp(6px, 1.5vw, 12px);
   white-space: nowrap;
 }
 .closet .unhat {

@@ -66,6 +66,19 @@ export const props = [
   "미러볼",
   "선글라스",
 ];
+// Props retain the same IDs in the movable sticker collection.
+export const handheld = [1, 0, 3, 4, 5, 9, 8, 2, 6, 11];
+export type Held = { bent?: number; down?: number };
+export function gripSide(n: number): keyof Held {
+  return [1, 3, 5, 8].includes(n) ? "bent" : "down";
+}
+export function toggleGrip(page: Page, n: number) {
+  if (!handheld.includes(n)) return;
+  const side = gripSide(n);
+  const held = (page.held ??= {});
+  if (held[side] === n) delete held[side];
+  else held[side] = n;
+}
 export const pets = ["고양이", "토끼", "강아지"];
 export const hairNames = [
   "웨이브 올림머리",
@@ -159,6 +172,7 @@ export function fresh(bg: number) {
       bg === 9 ? 0 : -1,
     ],
     stickers: [] as Sticker[],
+    held: {} as Held,
 
     title: places[bg],
   };

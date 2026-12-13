@@ -47,6 +47,9 @@ import {
   decor,
   pets,
   props,
+  handheld,
+  gripSide,
+  toggleGrip,
   fresh,
   save,
   escapeText as esc,
@@ -94,7 +97,7 @@ let screen: Screen = "home",
   tab = 2,
   offset = 0,
   collection = 0,
-  accessoryTab = 0,
+  accessoryTab = 3,
   selected = -1,
   index = 0,
   play = 0,
@@ -124,7 +127,7 @@ let stopMotion = () => {};
 function scene(page: Page, animate = false) {
   const graphic =
     screen === "edit"
-      ? art(page.items, -1, page.bg) +
+      ? art(page.items, -1, page.bg, "", page.held) +
         page.stickers
           .map(
             (s, i) =>
@@ -155,22 +158,27 @@ function themes() {
 const pager = (act: string, idx: number, n: number, extra = "") =>
   `<footer>${btn(act + ":-1", "", "chevron-left", "square", "이전", idx === 0)}${idx + 1} / ${n}${btn(act + ":1", "", "chevron-right", "square", "다음", idx >= n - 1)}${extra}</footer>`;
 function editor() {
-  const accessories = tab === 4 && accessoryTab === 0;
+  const holding = tab === 4 && accessoryTab === 3;
+  const accessories = tab === 4 && (accessoryTab === 0 || holding);
   const hats = tab === 4 && accessoryTab === 2;
   const wearingHat = isHat(p.items[4]);
-  const removeHat =
-    wearingHat && (tab === 1 || tab === 4)
-      ? btn("unhat", "모자 벗기", "", "unhat")
-      : "";
-  const total = accessories
-    ? props.length
-    : tab === 4
-      ? hats
-        ? hatNames.length
-        : headDecor.length
-      : tab === 2
-        ? collections[collection].count
-        : counts[tab];
+  const clearItem =
+    holding && (p.held?.bent !== undefined || p.held?.down !== undefined)
+      ? btn("release", "손 비우기", "", "unhat")
+      : wearingHat && (tab === 1 || tab === 4)
+        ? btn("unhat", "모자 벗기", "", "unhat")
+        : "";
+  const total = holding
+    ? handheld.length
+    : accessories
+      ? props.length
+      : tab === 4
+        ? hats
+          ? hatNames.length
+          : headDecor.length
+        : tab === 2
+          ? collections[collection].count
+          : counts[tab];
   return (
     header(
       home(),
@@ -181,44 +189,54 @@ function editor() {
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected >= 0 && p.stickers[selected].x > 50 ? "tools-left" : ""}">${selected >= 0 ? btn("smaller", "", "minus", "", "작게") + btn("bigger", "", "plus", "", "크게") + btn("rotate", "", "rotate-cw", "", "회전") + btn("remove", "", "trash-2", "", "삭제") + btn("done", "", "check", "primary", "확인") : btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices")}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${["가방·소품", "머리 장식", "모자 세트"].map((label, k) => btn("kind:" + k, label, "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
+${tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   const pos = offset * 6 + j;
   const i =
       tab !== 4
         ? wardrobeIndex(tab, pos, collection)
-        : accessories
-          ? pos
-          : hats
-            ? firstHat + pos
-            : headDecor[pos],
+        : holding
+          ? handheld[pos]
+          : accessories
+            ? pos
+            : hats
+              ? firstHat + pos
+              : headDecor[pos],
     items = [...p.items];
   items[accessories ? 7 : tab] = i;
   return btn(
     "item:" + i,
     art(items, accessories ? 7 : tab) +
-      ((tab < 4 || hats) && !(tab === 1 && wearingHat) && p.items[tab] === i
+      ((
+        holding
+          ? p.held?.[gripSide(i)] === i
+          : (tab < 4 || hats) &&
+            !(tab === 1 && wearingHat) &&
+            p.items[tab] === i
+      )
         ? icon("check")
         : ""),
     "",
     "item",
-    accessories
-      ? props[i]
-      : hats
-        ? hatNames[i - firstHat]
-        : tab === 1
-          ? hairNames[i]
-          : tab === 2 && i >= 20
-            ? looks[i - 20]
-            : tab === 6
-              ? decor[i]
-              : tab === 5
-                ? pets[i]
-                : tabs[tab] + " " + (i + 1),
+    holding
+      ? props[i] + (p.held?.[gripSide(i)] === i ? " 내려놓기" : " 들기")
+      : accessories
+        ? props[i]
+        : hats
+          ? hatNames[i - firstHat]
+          : tab === 1
+            ? hairNames[i]
+            : tab === 2 && i >= 20
+              ? looks[i - 20]
+              : tab === 6
+                ? decor[i]
+                : tab === 5
+                  ? pets[i]
+                  : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
-)}</div>${pager("offset", offset, Math.ceil(total / 6), removeHat)}</div></section>`
+)}</div>${pager("offset", offset, Math.ceil(total / 6), clearItem)}</div></section>`
   );
 }
 function finish() {
@@ -331,7 +349,7 @@ function showSelection() {
 function edit(page: Page) {
   p = structuredClone(page);
   unpack(p);
-  accessoryTab = 0;
+  accessoryTab = 3;
   tab = 2;
   showSelection();
   past = [];
@@ -364,7 +382,10 @@ function input(label: string, value: string, fn: (s: string) => void) {
 }
 function add(i: number, x?: number, y?: number) {
   snapshot();
-  if (tab >= 4) {
+  if (tab === 4 && accessoryTab === 3) {
+    toggleGrip(p, i);
+    selected = -1;
+  } else if (tab >= 4) {
     const kind =
       tab === 6 ? "st" : tab === 5 ? "pet" : accessoryTab ? "acc" : "prop";
     selected = place(p, kind, i, x, y);
@@ -483,6 +504,12 @@ app.addEventListener("click", async (e) => {
       tab = i;
       showSelection();
       selected = -1;
+      break;
+    case "release":
+      snapshot();
+      p.held = {};
+      selected = -1;
+      draft();
       break;
     case "unhat":
       snapshot();
