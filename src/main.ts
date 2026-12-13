@@ -27,6 +27,7 @@ import {
   Flower2,
   MapPin,
   Gift,
+  CloudRain,
   Moon,
   Save,
   Image as Photo,
@@ -40,10 +41,9 @@ import {
   counts,
   collections,
   collectionFor,
-  firstLongSkirt,
-  longSkirts,
+  outfitNames,
+  boots,
   wardrobeIndex,
-  looks,
   hairNames,
   firstHat,
   hatNames,
@@ -53,6 +53,9 @@ import {
   pets,
   props,
   handheld,
+  gripNames,
+  glasses,
+  bags,
   gripSide,
   toggleGrip,
   fresh,
@@ -60,7 +63,7 @@ import {
   escapeText as esc,
   type Page,
 } from "./content";
-import { animateBook } from "./motion";
+import { animateBook, weather } from "./motion";
 import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
 import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
@@ -132,12 +135,12 @@ let stopMotion = () => {};
 function scene(page: Page, animate = false) {
   const graphic =
     screen === "edit"
-      ? art(page.items, -1, page.bg, "", page.held, page.face) +
+      ? art(page.items, -1, page.bg, "", page.held, page.face, page.worn) +
         (["bent", "down"] as const)
           .map((side) => {
             const n = page.held?.[side];
             if (n === undefined) return "";
-            return `<button class="hand-target ${selected === side ? "picked" : ""}" data-act="hand:${side}" style="${handBox(page.items[2], page.held, side)}" aria-label="${props[n]} 크기 조절"></button>`;
+            return `<button class="hand-target ${selected === side ? "picked" : ""}" data-act="hand:${side}" style="${handBox(page.items[2], page.held, side)}" aria-label="${gripNames[n]} 크기 조절"></button>`;
           })
           .join("") +
         page.stickers
@@ -147,7 +150,7 @@ function scene(page: Page, animate = false) {
           )
           .join("")
       : illustration(page);
-  return `<div class="scene" style="background-image:${bg(page.bg)}"><div class="canvas" ${animate && motionOn ? "data-live" : ""}>${graphic}</div></div>`;
+  return `<div class="scene" style="background-image:${bg(page.bg)}">${motionOn ? weather(page.bg) : ""}<div class="canvas" ${animate && motionOn ? "data-live" : ""}>${graphic}</div></div>`;
 }
 function cover() {
   return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>
@@ -164,7 +167,7 @@ function themes() {
       "어디로 갈까?",
       btn("surprise", "랜덤", "dices"),
     ) +
-    `<nav>${["계절", "장소", "특별한 날", "판타지"].map((s, i) => btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon"][i], i === group ? "primary" : "")).join("")}</nav><section class="landscapes">${groups[group].map((i) => btn("place:" + i, `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`)).join("")}</section>`
+    `<nav>${["계절", "장소", "특별한 날", "판타지", "날씨"].map((s, i) => btn("group:" + i, s, ["flower-2", "map-pin", "gift", "moon", "cloud-rain"][i], i === group ? "primary" : "")).join("")}</nav><section class="landscapes">${groups[group].map((i) => btn("place:" + i, `<img src="./bg${i}.webp" alt=""><span>${places[i]}</span>`)).join("")}</section>`
   );
 }
 const pager = (act: string, idx: number, n: number, extra = "") =>
@@ -201,6 +204,9 @@ function skinChoices() {
   );
 }
 function editor() {
+  const fitted = tab === 4 && accessoryTab >= 4;
+  const eyewear = accessoryTab === 4;
+  const worn = eyewear ? p.worn?.glasses : p.worn?.bag;
   const holding = tab === 4 && accessoryTab === 3;
   const accessories = tab === 4 && (accessoryTab === 0 || holding);
   const hats = tab === 4 && accessoryTab === 2;
@@ -208,11 +214,16 @@ function editor() {
   const clearItem =
     holding && (p.held?.bent !== undefined || p.held?.down !== undefined)
       ? btn("release", "손 비우기", "", "unhat")
-      : wearingHat && (tab === 1 || tab === 4)
-        ? btn("unhat", "모자 벗기", "", "unhat")
-        : "";
-  const total =
-    tab === 0
+      : fitted && worn !== undefined
+        ? btn("item:" + worn, eyewear ? "안경 벗기" : "가방 벗기", "", "unhat")
+        : wearingHat && (tab === 1 || hats)
+          ? btn("unhat", "모자 벗기", "", "unhat")
+          : "";
+  const total = fitted
+    ? eyewear
+      ? glasses.length
+      : 6
+    : tab === 0
       ? faces.length
       : holding
         ? handheld.length
@@ -235,7 +246,7 @@ function editor() {
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected === "down" || (typeof selected === "number" && selected >= 0 && p.stickers[selected].x > 50) ? "tools-left" : ""}">${editTools()}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections outfits">${collections.map((c, k) => btn("set:" + k, c.name, ["music-2", "heart", "flower-2"][k], collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
+${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections outfits">${collections.map((c, k) => btn("set:" + k, c.name, "", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 4, 5, 6, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "장식", "모자", "손에 들기", "안경", "백팩", "숄더백"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   const pos = offset * 6 + j;
   if (tab === 0)
@@ -247,6 +258,27 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
       "item",
       faces[pos],
     );
+  if (fitted) {
+    const i = pos + (accessoryTab === 6 ? 6 : 0);
+    const name = eyewear
+      ? glasses[i] + (i < 6 ? " 안경" : " 선글라스")
+      : bags[i] + (i < 6 ? " 백팩" : " 숄더백");
+    return btn(
+      "item:" + i,
+      art(
+        p.items,
+        eyewear ? 8 : 9,
+        undefined,
+        "",
+        {},
+        0,
+        eyewear ? { glasses: i } : { bag: i },
+      ) + (worn === i ? icon("check") : ""),
+      "",
+      "item",
+      name + (worn === i ? " 벗기" : " 착용"),
+    );
+  }
   const i =
       tab !== 4
         ? wardrobeIndex(tab, pos, collection)
@@ -274,7 +306,7 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
     "",
     "item",
     holding
-      ? props[i] + (p.held?.[gripSide(i)] === i ? " 내려놓기" : " 들기")
+      ? gripNames[i] + (p.held?.[gripSide(i)] === i ? " 내려놓기" : " 들기")
       : accessories
         ? props[i]
         : hats
@@ -282,14 +314,14 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
           : tab === 1
             ? hairNames[i]
             : tab === 2 && i >= 20
-              ? i >= firstLongSkirt
-                ? longSkirts[i - firstLongSkirt]
-                : looks[i - 20]
-              : tab === 6
-                ? decor[i]
-                : tab === 5
-                  ? pets[i]
-                  : tabs[tab] + " " + (i + 1),
+              ? outfitNames[i - 20]
+              : tab === 3 && i >= 16
+                ? boots[i - 16]
+                : tab === 6
+                  ? decor[i]
+                  : tab === 5
+                    ? pets[i]
+                    : tabs[tab] + " " + (i + 1),
   );
 }).join(
   "",
@@ -366,6 +398,7 @@ function render() {
       Flower2,
       MapPin,
       Gift,
+      CloudRain,
       Moon,
       Save,
       Image: Photo,
@@ -383,6 +416,10 @@ function draft() {
   book.draft = p;
   persist();
 }
+function randomShoes(set: number) {
+  const choices = collections[set].shoes;
+  return choices ? choices[random(choices.length)] : random(counts[3]);
+}
 function snapshot() {
   past.push(structuredClone(p));
   if (past.length > 60) past.shift();
@@ -391,9 +428,11 @@ function snapshot() {
 function showSelection() {
   if (tab >= 4) {
     offset =
-      tab === 4 && accessoryTab === 2 && isHat(p.items[4])
-        ? Math.floor((p.items[4] - firstHat) / 6)
-        : 0;
+      tab === 4 && accessoryTab === 4
+        ? Math.floor((p.worn?.glasses ?? 0) / 6)
+        : tab === 4 && accessoryTab === 2 && isHat(p.items[4])
+          ? Math.floor((p.items[4] - firstHat) / 6)
+          : 0;
     return;
   }
   if (tab === 2) collection = collectionFor(p.items[2]);
@@ -439,7 +478,13 @@ function input(label: string, value: string, fn: (s: string) => void) {
 }
 function add(i: number, x?: number, y?: number) {
   snapshot();
-  if (tab === 4 && accessoryTab === 3) {
+  if (tab === 4 && accessoryTab >= 4) {
+    const slot = accessoryTab === 4 ? "glasses" : "bag";
+    const worn = (p.worn ??= {});
+    if (worn[slot] === i) delete worn[slot];
+    else worn[slot] = i;
+    selected = -1;
+  } else if (tab === 4 && accessoryTab === 3) {
     toggleGrip(p, i);
     const side = gripSide(i);
     selected = p.held[side] === undefined ? -1 : side;
@@ -654,11 +699,11 @@ app.addEventListener("click", async (e) => {
           : j === 2
             ? collections[collection].start +
               random(collections[collection].count)
-            : j === 3 || j === 4
-              ? collection === 2
-                ? random(counts[j])
-                : (collection === 0 ? counts[j] / 2 : 0) + random(counts[j] / 2)
-              : random(counts[j]),
+            : j === 3
+              ? randomShoes(collection)
+              : j === 4 && collection < 2
+                ? (collection === 0 ? counts[j] / 2 : 0) + random(counts[j] / 2)
+                : random(counts[j]),
       );
       unpack(p);
       selected = -1;

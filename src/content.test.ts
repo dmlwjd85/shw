@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import {
   fresh,
+  hasCuffs,
+  seasons,
+  outfitNames,
   save,
   groups,
   places,
@@ -158,7 +161,7 @@ it("모든 코디에는 소매 아래에 손 그림 두 장만 있고 손 모양
       expect(hands.match(/<image /g)).toHaveLength(2);
       expect(hands).not.toMatch(/<path|<use/);
       // A short sleeve needs the complete arm. A jacket already covers the wrist.
-      expect(svg.includes("cuffs")).toBe(n >= 20);
+      expect(svg.includes("cuffs")).toBe(hasCuffs(n));
       for (const side of [0, 1]) {
         expect(hands).toContain(asset("arm" + (2 * a + side)));
       }
@@ -262,10 +265,13 @@ it("각 인형과 의상에 손을 포함한 소품 그림을 한 번만 입힌�
         toggleGrip(p, prop);
         const svg = illustration(p);
         const side = gripSide(prop);
-        expect(svg.split(asset("grip" + prop + "_" + a))).toHaveLength(2);
-        expect(svg).not.toContain(asset("prop" + prop));
+        expect(
+          svg.split(asset("grip" + prop + (prop < 12 ? "_" + a : ""))),
+        ).toHaveLength(2);
+        if (prop < props.length)
+          expect(svg).not.toContain(asset("prop" + prop));
         expect(svg).not.toMatch(/NaN|undefined/);
-        if (n >= 20)
+        if (hasCuffs(n))
           expect(svg).not.toContain(
             asset("arm" + (a * 2 + Number(side === "down"))),
           );
@@ -334,7 +340,9 @@ it("크기 조절 후에도 손 그림을 추가하지 않고 모든 소품의 �
         p.held.scale = { [side]: step };
         const box = handBox(n, p.held, side);
         const svg = illustration(p);
-        expect(svg.split(asset("grip" + prop + "_0"))).toHaveLength(2);
+        expect(
+          svg.split(asset("grip" + prop + (prop < 12 ? "_0" : ""))),
+        ).toHaveLength(2);
         expect(box + svg).not.toMatch(/NaN|undefined/);
         return Number(box.match(/height:([^%]+)/)?.[1]);
       });
@@ -411,4 +419,73 @@ it("모자나 헤어를 바꿔도 표정 그림의 가로세로 비율을 유지
         .map(Number);
       expect((w * scale) / h).toBeCloseTo(300 / 368, 4);
     }
+});
+import { weather } from "./motion";
+it("사계절과 날씨에 맞는 코디로 새 페이지를 열고 24벌의 소매와 신발을 복원한다", () => {
+  expect(outfitNames).toHaveLength(counts[2] - 20);
+  for (const [index, season] of seasons.entries()) {
+    expect(season.outfits).toHaveLength(6);
+    for (const bg of [groups[0][index], groups[4][index]]) {
+      const page = fresh(bg);
+      const set = collectionFor(page.items[2]);
+      expect(collections[set].name).toBe(season.name);
+      expect(season.shoes).toContain(page.items[3]);
+      expect(weather(bg).includes("weather")).toBe(bg >= 13);
+      for (let i = 0; i < 6; i++) {
+        const n = wardrobeIndex(2, i, set);
+        page.items[2] = n;
+        page.items[3] = 16 + i;
+        const svg = illustration(JSON.parse(JSON.stringify(page)));
+        expect(outfitNames[n - 20]).toBe(season.outfits[i]);
+        expect(svg.includes("cuffs")).toBe(season.name !== "여름");
+        expect(svg).toContain(asset("shoe" + (16 + i)));
+        expect(svg).not.toMatch(/NaN|undefined/);
+      }
+    }
+  }
+});
+
+it("백팩은 등 뒤에, 끈은 옷 위와 앞머리 사이에 놓이고 안경은 얼굴과 함께 복원된다", () => {
+  for (let outfit = 0; outfit < counts[2]; outfit++) {
+    for (let i = 0; i < 12; i++) {
+      const page = fresh(15);
+      page.items = [i % 2, i % 2 ? 14 : 8, outfit, 16, i % 3 ? -1 : 24, -1];
+      page.worn = { glasses: i, bag: i };
+      toggleGrip(page, 1);
+      toggleGrip(page, 12);
+      const drawing = illustration(JSON.parse(JSON.stringify(page)));
+      expect(drawing).not.toMatch(/NaN|undefined/);
+      expect(drawing).toMatch(/class="head".*class="spectacles"/s);
+      expect(drawing.split(asset("bag" + i))).toHaveLength(2);
+      if (i < 6) {
+        expect(drawing.indexOf(asset("bag" + i))).toBeLessThan(
+          drawing.indexOf('class="gown"'),
+        );
+        expect(drawing).toMatch(/class="gown".*class="straps".*class="head"/s);
+      } else
+        expect(drawing).toMatch(
+          /class="gown".*class="shoulder-bag".*class="head"/s,
+        );
+    }
+  }
+});
+it("옛 작품에는 가방과 안경을 덧씌우지 않고, 양손에 다른 소품을 들어도 손목은 고정된다", () => {
+  const page = fresh(12);
+  const old = JSON.parse(JSON.stringify(page));
+  delete old.worn;
+  expect(illustration(old)).not.toMatch(/spectacles|shoulder-bag|class="pack"/);
+  for (const prop of [3, 5, 8, 18, 19, 20, 21, 22, 23]) {
+    toggleGrip(page, prop);
+    page.held.down = 14;
+    const rotations = new Set(
+      [-2, 0, 3].map((step) => {
+        page.held.scale = { bent: step };
+        const drawing = illustration(page);
+        expect(drawing).toContain(asset("grip14"));
+        return drawing.match(/rotate\((-\d+ [\d.]+ [\d.]+)\)/)?.[1];
+      }),
+    );
+    expect(rotations.size).toBe(1);
+    expect(rotations.has(undefined)).toBe(false);
+  }
 });
