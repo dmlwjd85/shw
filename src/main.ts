@@ -39,6 +39,9 @@ import {
   tabs,
   counts,
   collections,
+  collectionFor,
+  firstLongSkirt,
+  longSkirts,
   wardrobeIndex,
   looks,
   hairNames,
@@ -171,9 +174,7 @@ function editTools() {
     return btn("change", "배경", "image") + btn("shuffle", "랜덤", "dices");
   const current = selected;
   const hand = typeof current === "string";
-  const size = hand
-    ? (p.held.scale?.[current] ?? 0)
-    : p.stickers[current].size;
+  const size = hand ? (p.held.scale?.[current] ?? 0) : p.stickers[current].size;
   return (
     btn("smaller", "", "minus", "", "작게", size <= (hand ? -2 : 6)) +
     btn("bigger", "", "plus", "", "크게", size >= (hand ? 3 : 80)) +
@@ -234,7 +235,7 @@ function editor() {
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected === "down" || (typeof selected === "number" && selected >= 0 && p.stickers[selected].x > 50) ? "tools-left" : ""}">${editTools()}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections">${collections.map((c, k) => btn("set:" + k, c.name, k ? "heart" : "music-2", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
+${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections outfits">${collections.map((c, k) => btn("set:" + k, c.name, ["music-2", "heart", "flower-2"][k], collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "머리 장식", "모자 세트", "손에 들기"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
 ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   const pos = offset * 6 + j;
   if (tab === 0)
@@ -281,7 +282,9 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
           : tab === 1
             ? hairNames[i]
             : tab === 2 && i >= 20
-              ? looks[i - 20]
+              ? i >= firstLongSkirt
+                ? longSkirts[i - firstLongSkirt]
+                : looks[i - 20]
               : tab === 6
                 ? decor[i]
                 : tab === 5
@@ -393,7 +396,7 @@ function showSelection() {
         : 0;
     return;
   }
-  if (tab === 2) collection = p.items[2] >= 20 ? 0 : 1;
+  if (tab === 2) collection = collectionFor(p.items[2]);
   const count = tab === 2 ? collections[collection].count : counts[tab];
   const pos = Array.from({ length: count }, (_, i) =>
     wardrobeIndex(tab, i, collection),
@@ -652,7 +655,9 @@ app.addEventListener("click", async (e) => {
             ? collections[collection].start +
               random(collections[collection].count)
             : j === 3 || j === 4
-              ? ((1 - collection) * counts[j]) / 2 + random(counts[j] / 2)
+              ? collection === 2
+                ? random(counts[j])
+                : (collection === 0 ? counts[j] / 2 : 0) + random(counts[j] / 2)
               : random(counts[j]),
       );
       unpack(p);
