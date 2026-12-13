@@ -15,12 +15,19 @@ from pathlib import Path
 from zipfile import ZipFile
 
 config = json.loads(Path('capacitor.config.json').read_text())
-package = ET.parse(sys.argv[2]).getroot().attrib['package']
+root = ET.parse(sys.argv[2]).getroot()
+package = root.attrib['package']
+android = '{http://schemas.android.com/apk/res/android}'
+assert any(p.get(android+'name') == 'com.android.vending.BILLING' for p in root.findall('uses-permission'))
+assert any(p.get(android+'name') == 'com.google.android.play.billingclient.version' and p.get(android+'value')
+           for p in root.findall('application/meta-data'))
 strings = {s.attrib['name']: s.text for s in ET.parse('android/app/src/main/res/values/strings.xml').getroot()}
 assert package == config['appId'] == strings['package_name'] == strings['custom_url_scheme'], package
 assert config['appName'] == strings['app_name'] == strings['title_activity_main']
 with ZipFile(sys.argv[1]) as z:
     assert z.testzip() is None
+    assert any(b'PlayStore' in z.read(n) for n in z.namelist()
+               if n.startswith('base/assets/public/') and n.endswith('.js'))
     native = json.loads(z.read('base/assets/capacitor.config.json'))
     assert native['appId'] == package
     products = json.loads(z.read('base/assets/public/play-products.json'))

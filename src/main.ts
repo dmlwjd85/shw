@@ -105,9 +105,10 @@ function say(cue: Cue, target?: Element) {
 }
 const preview =
   isApp && import.meta.env.VITE_PACK_PREVIEW === "1" ? trial() : undefined;
+let shop: ReturnType<typeof import("./store").mountStore> | undefined;
 const baseAccess = isApp ? selection([]).allow : allItems;
 const allow: Allow = (category, id) =>
-  (preview?.allow ?? baseAccess)(category, id);
+  (preview?.allow ?? shop?.store.allow ?? baseAccess)(category, id);
 const backgrounds = (ids: number[]) =>
   ids.filter((i) => allow("background", i));
 const key = "shw.book.1";
@@ -134,7 +135,7 @@ function persist() {
 }
 let invite: string | undefined;
 type Screen =
-  "trial" | "room" | "home" | "themes" | "edit" | "finish" | "album";
+  "shop" | "trial" | "room" | "home" | "themes" | "edit" | "finish" | "album";
 let screen: Screen = "home",
   p = book.draft || fresh(0),
   group = 0,
@@ -194,7 +195,7 @@ ${book.draft ? btn("resume", "이어서 꾸미기", "play", "primary") : ""}
 ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
-${preview ? `<div class="cover-pair">${btn("cover", "표지 꾸미기", "palette", "soft")}${btn("trialMenu", "확장팩", "gift", "soft")}</div>` : btn("cover", "표지 꾸미기", "palette", "soft")}
+${isApp ? `<div class="cover-pair">${btn("cover", "표지 꾸미기", "palette", "soft")}${preview ? btn("trialMenu", "확장팩", "gift", "soft") : btn("parents", "보호자", "gift", "soft")}</div>` : btn("cover", "표지 꾸미기", "palette", "soft")}
 ${isApp ? "" : `<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer>`}</article></section>`;
 }
 function themes() {
@@ -400,8 +401,9 @@ function render() {
     invite = undefined;
     return;
   }
-  const scroll = app.querySelector(".trial-list")?.scrollTop ?? 0;
+  const scroll = app.querySelector(".trial-list,.pack-grid")?.scrollTop ?? 0;
   app.innerHTML = {
+    shop: () => header(home(), "보호자 · 확장팩", "") + (shop?.store.panel() ?? ""),
     trial: () => header(home(), "확장팩 체험", "") + (preview?.panel() ?? ""),
     home: cover,
     themes,
@@ -409,7 +411,7 @@ function render() {
     finish,
     album,
   }[screen]();
-  const list = app.querySelector(".trial-list");
+  const list = app.querySelector(".trial-list,.pack-grid");
   if (list) list.scrollTop = scroll;
   stopMotion = animateBook(app);
   createIcons({
@@ -604,6 +606,18 @@ app.addEventListener("click", async (e) => {
   const [act, num] = b.dataset.act!.split(":"),
     i = Number(num);
   switch (act) {
+    case "parents":
+      if (!shop) return toast("보호자 메뉴를 준비하고 있어요.");
+      return shop.parentCheck(dialog, () => {
+        go("shop");
+        shop!.store.enter();
+      });
+    case "restore":
+      if (screen === "shop") await shop?.store.refresh(true);
+      return;
+    case "order":
+      if (screen === "shop") shop?.store.confirmOrder(dialog, i);
+      return;
     case "trialMenu":
       if (preview) return go("trial");
       return;
@@ -832,6 +846,12 @@ app.addEventListener("click", async (e) => {
   }
   render();
 });
+if (import.meta.env.VITE_PACK_PREVIEW !== "1" && isApp) void import("./store").then(({ mountStore }) => {
+  shop = mountStore(() => screen === "shop", render, () => {
+    if (dialog.open) dialog.close();
+    go("home");
+  });
+});
 render();
 // 처음 인사(처음 온 친구에게는 소개 인사), 그리고 한동안 가만히 있을 때 한마디.
 {
@@ -851,6 +871,7 @@ setInterval(() => {
   if (
     document.hidden ||
     dialog.open ||
+    screen === "shop" ||
     screen === "room" ||
     screen === "themes" ||
     Date.now() - lastActive < 25000

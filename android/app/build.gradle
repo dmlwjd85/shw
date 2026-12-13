@@ -54,6 +54,7 @@ android {
 }
 
 dependencies {
+    releaseImplementation "com.android.billingclient:billing:9.2.1"
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"

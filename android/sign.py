@@ -51,6 +51,11 @@ def sign(aab, apk, dest):
         for z, prefix in [(release, "base/"), (preview, "")]:
             config = json.loads(z.read(prefix + "assets/capacitor.config.json"))
             require(config["appId"] == "com.jjaem.shw", "Wrong app ID.")
+        billing = "com.android.vending.BILLING"
+        require(billing.encode() in release.read("base/manifest/AndroidManifest.xml"),
+                "Missing Play Billing permission.")
+        require(all(billing.encode(enc) not in preview.read("AndroidManifest.xml")
+                    for enc in ("utf-8", "utf-16le")), "Billing must be absent from preview.")
         products = release.read("base/assets/public/play-products.json")
         require(json.loads(products)["packageName"] == "com.jjaem.shw", "Wrong Play catalog.")
         require("assets/public/play-products.json" not in preview.namelist() and
