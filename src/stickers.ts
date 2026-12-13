@@ -52,12 +52,28 @@ export function place(
         (t) => !(t.kind === "acc" && t.fitted && t.n >= 20),
       );
   }
-  if (kind === "pet")
-    Object.assign(s, {
-      x: count % 2 ? 82 : 17.66,
-      y: 86 - (count % 4) * 3,
-      size: 29,
-    });
+  if (kind === "pet") {
+    // Fill both sides from the feet up. Reuse a free spot after a move or deletion.
+    s.size = 29;
+    if (!dropped) {
+      for (let slot = 0; slot < 8; slot++) {
+        s.x = slot % 2 ? 82 : 17.66;
+        s.y = 86 - Math.floor(slot / 2) * 20;
+        if (
+          // Sticker sizes use page width. Convert the vertical half-size
+          // to percent of the 320 × 500 page height.
+          !page.stickers.some(
+            (other) =>
+              other.kind === "pet" &&
+              Math.abs(s.x - other.x) < (s.size + other.size) / 2 &&
+              Math.abs(s.y - other.y) <
+                ((s.size + other.size) / 2) * (320 / 500),
+          )
+        )
+          break;
+      }
+    }
+  }
   if (dropped) {
     s.x = x;
     s.y = y;

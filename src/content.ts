@@ -149,7 +149,16 @@ export const faces = [
   "활짝 웃음",
   "보랏빛 미소",
 ];
-export const pets = ["고양이", "토끼", "강아지"];
+// Keep the original three sticker IDs in saved books.
+export const pets = [
+  "고양이",
+  "토끼",
+  "강아지",
+  "아기 붉은여우",
+  "아기 호랑이",
+  "아기 늑대",
+  "아기 고릴라",
+];
 export const hairNames = [
   "웨이브 올림머리",
   "긴 웨이브",
@@ -321,6 +330,7 @@ export function collectionFor(outfit: number) {
 }
 export function wardrobeIndex(tab: number, pos: number, collection: number) {
   if (tab === 2) return collections[collection].start + pos;
+  if (tab === 5) return (pos + 3) % pets.length;
   if (tab === 3)
     return pos < boots.length ? 16 + pos : (pos - boots.length + 8) % 16;
   if (tab === 1 || tab === 4) return (pos + counts[tab] / 2) % counts[tab];
