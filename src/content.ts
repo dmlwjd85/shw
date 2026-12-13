@@ -68,17 +68,29 @@ export const props = [
 ];
 // Props retain the same IDs in the movable sticker collection.
 export const handheld = [1, 0, 3, 4, 5, 9, 8, 2, 6, 11];
-export type Held = { bent?: number; down?: number };
-export function gripSide(n: number): keyof Held {
+export type Hand = "bent" | "down";
+export type Held = Partial<Record<Hand, number>> & {
+  scale?: Partial<Record<Hand, number>>;
+};
+export function gripSide(n: number): Hand {
   return [1, 3, 5, 8].includes(n) ? "bent" : "down";
 }
 export function toggleGrip(page: Page, n: number) {
   if (!handheld.includes(n)) return;
   const side = gripSide(n);
   const held = (page.held ??= {});
+  if (held.scale) delete held.scale[side];
   if (held[side] === n) delete held[side];
   else held[side] = n;
 }
+export const faces = [
+  "반짝 미소",
+  "헤이즐 주근깨",
+  "파란 눈의 깜짝 표정",
+  "초록빛 윙크",
+  "활짝 웃음",
+  "보랏빛 미소",
+];
 export const pets = ["고양이", "토끼", "강아지"];
 export const hairNames = [
   "웨이브 올림머리",
@@ -163,6 +175,7 @@ export function fresh(bg: number) {
   return {
     id: crypto.randomUUID(),
     bg,
+    face: 0,
     items: [
       0,
       [9, 12, 15, 11, 8, 13, 10, 14, 9, 11, 14, 15, 8][bg],

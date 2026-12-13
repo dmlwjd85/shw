@@ -13,8 +13,9 @@ import {
   toggleGrip,
   gripSide,
   handheld,
+  faces,
 } from "./content";
-import { art, asset } from "./doll";
+import { art, asset, handBox } from "./doll";
 it("새 페이지는 추가하고 편집은 원래 자리를 유지한다", () => {
   const a = fresh(0),
     b = fresh(5);
@@ -264,4 +265,72 @@ it("각 인형과 의상에 손을 포함한 소품 그림을 한 번만 입힌�
         if (side === "bent")
           expect(svg).toMatch(/class="head".*class="carried"/s);
       }
+});
+it("얼굴 미리보기와 완성 그림에서 헤어와 모자를 유지한다", () => {
+  for (let a = 0; a < 2; a++)
+    for (let index = 0; index < counts[1] + hatNames.length; index++) {
+      const p = fresh(0);
+      const hat = index >= counts[1];
+      p.items = [
+        a,
+        hat ? 0 : index,
+        20,
+        8,
+        hat ? firstHat + index - counts[1] : -1,
+        -1,
+      ];
+      for (let face = 0; face < faces.length; face++) {
+        p.face = face;
+        const preview = art(p.items, 0, undefined, "", {}, face);
+        const drawing = illustration(p);
+        const images = Array.from(
+          preview.matchAll(/<image href="([^"]+)"/g),
+          (m) => m[1],
+        );
+        expect(images).toHaveLength(face ? 2 : 1);
+        for (const name of images) expect(drawing).toContain(name);
+        if (face)
+          expect(images[1]).toBe(
+            asset("face" + (a * (faces.length - 1) + face - 1)),
+          );
+        for (const [, ref] of preview.matchAll(
+          /(?:href="#|url\(#)([a-zA-Z0-9]+)/g,
+        ))
+          expect(preview).toContain('id="' + ref + '"');
+        expect(drawing).not.toMatch(/NaN|undefined/);
+      }
+    }
+});
+it("이전 작품은 기본 표정으로 열고 손에 든 소품 크기는 각 손에 저장한다", () => {
+  const p = fresh(12);
+  Reflect.deleteProperty(p, "face");
+  expect(illustration(p)).not.toContain('class="expression"');
+  toggleGrip(p, 1);
+  toggleGrip(p, 0);
+  p.held.scale = { bent: 3, down: -2 };
+  const page = save([], structuredClone(p))[0];
+  expect(page.held.scale).toEqual({ bent: 3, down: -2 });
+  toggleGrip(page, 3);
+  expect(page.held.scale).toEqual({ down: -2 });
+  toggleGrip(page, 0);
+  expect(page.held.scale).toEqual({});
+});
+it("크기 조절 후에도 손 그림을 추가하지 않고 모든 소품의 선택 영역을 맞춘다", () => {
+  for (const n of [3, 4, 20, 31])
+    for (const prop of handheld) {
+      const p = fresh(0);
+      p.items[2] = n;
+      toggleGrip(p, prop);
+      const side = gripSide(prop);
+      const sizes = [-2, 0, 3].map((step) => {
+        p.held.scale = { [side]: step };
+        const box = handBox(n, p.held, side);
+        const svg = illustration(p);
+        expect(svg.split(asset("grip" + prop + "_0"))).toHaveLength(2);
+        expect(box + svg).not.toMatch(/NaN|undefined/);
+        return Number(box.match(/height:([^%]+)/)?.[1]);
+      });
+      expect(sizes[0]).toBeLessThan(sizes[1]);
+      expect(sizes[1]).toBeLessThan(sizes[2]);
+    }
 });

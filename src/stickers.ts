@@ -86,3 +86,7 @@ export function unpack(page: Page) {
     page.items[slot] = -1;
   }
 }
+
+export function stickerSize(size: number) {
+  return Math.max(6, Math.min(80, Math.round(size)));
+}

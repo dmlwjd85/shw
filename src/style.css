@@ -307,8 +307,8 @@ aside:after {
   cursor: grab;
 }
 .picked {
-  outline: 2px dashed #db407b;
-  outline-offset: 5px;
+  outline: 2px dashed #d63871;
+  outline-offset: 3px;
   border-radius: 6px;
 }
 .closet nav {
@@ -725,4 +725,59 @@ output:not(:empty) {
   font-size: 14px;
   padding-inline: 10px;
   color: var(--pink);
+}
+.skin {
+  font-size: 15px;
+  padding-left: 14px;
+}
+.skin button {
+  padding-inline: 12px;
+  gap: 6px;
+}
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #633d5422;
+}
+.tone0 {
+  background: #ffddca;
+  color: #844136;
+}
+.tone1 {
+  background: #b86e48;
+  color: white;
+}
+.hand-target,
+.hand-target:hover,
+.hand-target:active {
+  position: absolute;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  translate: none;
+  border-radius: 7px;
+}
+
+.resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  transform: translate(60%, 60%) rotate(45deg);
+  color: white;
+  background: var(--pink);
+  border-radius: 50%;
+  border: 2px solid white;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  cursor: nwse-resize;
+  font: 700 19px/1 sans-serif;
+  box-shadow: 0 2px 4px #63203e40;
 }
