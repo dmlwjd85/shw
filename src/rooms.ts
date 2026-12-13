@@ -7,6 +7,7 @@ import { unpack, fitHead } from "./stickers";
 export const furniture = [
   {
     name: "장미 옷장",
+    drawers: ["밑서랍"],
     actions: ["문 열기", "문 닫기"],
     width: 24,
     ratio: 532 / 338,
@@ -14,6 +15,7 @@ export const furniture = [
   },
   {
     name: "꽃잎 서랍장",
+    drawers: ["위 칸", "가운데 칸", "아래 칸"],
     actions: ["서랍 열기", "서랍 닫기"],
     width: 21,
     ratio: 386 / 461,
@@ -64,6 +66,45 @@ export const furniture = [
     openWidth: 370 / 356,
     openHeight: 554 / 542,
   },
+  {
+    name: "왕관 화장대",
+    actions: ["거울 켜기", "거울 끄기"],
+    width: 26,
+    ratio: 458 / 429,
+  },
+  {
+    name: "장난감 상자",
+    actions: ["상자 열기", "상자 닫기"],
+    width: 19,
+    ratio: 343 / 430,
+    openHeight: 403 / 343,
+  },
+  {
+    name: "고양이 책장",
+    actions: ["고양이 찾기", "숨바꼭질"],
+    width: 30,
+    ratio: 496 / 461,
+  },
+  {
+    name: "간식 냉장고",
+    actions: ["냉장고 열기", "냉장고 닫기"],
+    width: 22,
+    ratio: 424 / 375,
+    openWidth: 526 / 400,
+    hingeRight: true,
+  },
+  {
+    name: "무지개 TV",
+    actions: ["TV 켜기", "TV 끄기"],
+    width: 18,
+    ratio: 379 / 454,
+  },
+  {
+    name: "강아지 의자",
+    actions: ["강아지 재우기", "강아지 깨우기"],
+    width: 21,
+    ratio: 496 / 563,
+  },
 ];
 export const themes = ["장미 궁전", "숲속 오두막", "달빛 다락방", "진주 궁전"];
 export const roomKey = "shw.rooms.1";
@@ -74,9 +115,29 @@ export type Piece = {
   y: number;
   size: number;
   on: boolean;
+  drawers?: number;
 };
 export type Rooms = { theme: number; layouts: Piece[][] };
 export const actor = -1;
+// Old saves used "on" for the chest's top drawer. The wardrobe's "on"
+// always belongs to its doors. Each bit now represents one drawer.
+const drawerMask = (p: Piece) => p.drawers ?? (p.kind === 1 && p.on ? 1 : 0);
+export function drawerOpen(p: Piece, row: number) {
+  const mask = drawerMask(p);
+  return Boolean(mask & (1 << row));
+}
+export function toggleDrawer(p: Piece, row: number) {
+  if (!furniture[p.kind]?.drawers?.[row]) return;
+  p.drawers = drawerMask(p) ^ (1 << row);
+  if (p.kind === 1) p.on = !!p.drawers;
+}
+// The lip extends just past the next seam when a drawer is pulled out.
+export function drawerAt(p: Piece, y: number) {
+  if (p.kind === 0 && y >= 0.8) return 0;
+  if (p.kind !== 1) return undefined;
+  if (y < (drawerOpen(p, 0) ? 0.395 : 0.352)) return 0;
+  return y < (drawerOpen(p, 1) ? 0.615 : 0.577) ? 1 : 2;
+}
 export function bounds(piece: Piece) {
   const f = furniture[piece.kind];
   const w = (f?.width ?? 28) * piece.size;
@@ -97,13 +158,13 @@ export function position(
   size = piece.size,
 ): Piece {
   const wall = piece.kind === 2;
-  const { maxW, maxH } = bounds({ ...piece, size: 1 });
+  const { w, maxW, maxH } = bounds({ ...piece, size: 1 });
   size = clamp(size, 0.6, Math.min(1.6, (wall ? 70 : 94) / maxH));
-  const half = (maxW * size) / 2;
+  const left = ((furniture[piece.kind]?.hingeRight ? w : maxW) * size) / 2;
   return {
     ...piece,
     size,
-    x: clamp(x, half + 0.5, 99.5 - half),
+    x: clamp(x, left + 0.5, 99.5 - (maxW * size - left)),
     y: clamp(y, Math.max(wall ? 26 : 78, maxH * size + 1), wall ? 72 : 99),
   };
 }
