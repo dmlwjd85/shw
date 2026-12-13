@@ -1,3 +1,5 @@
+import { isApp } from "./platform";
+
 type InstallEvent = Event & { prompt: () => Promise<void> };
 let promptEvent: InstallEvent | undefined;
 let applied = false;
@@ -14,8 +16,9 @@ window.addEventListener("appinstalled", () => {
     .querySelectorAll("[data-act=install]")
     .forEach((b) => (b.textContent = "설치됨"));
 });
+// 스토어 앱은 화면 묶음을 앱 안에 담고 스토어가 업데이트하므로 서비스 워커를 쓰지 않는다.
 const reg =
-  "serviceWorker" in navigator
+  !isApp && "serviceWorker" in navigator
     ? navigator.serviceWorker
         .register("./sw.js", { updateViaCache: "none" })
         .catch(() => undefined)

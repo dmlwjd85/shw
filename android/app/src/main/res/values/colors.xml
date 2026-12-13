@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱을 여는 동안 보이는 바탕색. 게임 화면 바탕색(#fff7f1)과 같다. -->
+    <color name="splash_background">#FFF7F1</color>
+</resources>

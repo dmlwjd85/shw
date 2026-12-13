@@ -1,10 +1,26 @@
 import { defineConfig } from 'vitest/config';
 
-// GitHub Pages 프로젝트 사이트: https://dmlwjd85.github.io/shw/
-export default defineConfig({
-  base: '/shw/',
-  test: {
-    environment: 'node',
-    include: ['src/**/*.test.ts'],
-  },
+// 웹: GitHub Pages 프로젝트 사이트 https://dmlwjd85.github.io/shw/ (base '/shw/', dist)
+// 스토어 앱: `vite build --mode app`으로 빌드해 Capacitor가 담아 가는 묶음 (base './', dist-app)
+export default defineConfig(({ mode }) => {
+  const app = mode === 'app';
+  return {
+    base: app ? './' : '/shw/',
+    build: { outDir: app ? 'dist-app' : 'dist' },
+    plugins: app
+      ? [
+          {
+            name: 'shw-app-html',
+            // 앱에서는 상태 표시줄과 내비게이션 바 자리를 네이티브가 비워 주도록
+            // viewport-fit=cover를 뺀다. 넣어 두면 화면이 그 아래까지 깔린다.
+            transformIndexHtml: (html: string) =>
+              html.replace(', viewport-fit=cover', ''),
+          },
+        ]
+      : [],
+    test: {
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+    },
+  };
 });
