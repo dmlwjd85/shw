@@ -4,7 +4,10 @@ const file = "dist/sw.js";
 const assets = readdirSync("dist", { recursive: true })
   .filter(
     (s) =>
-      s !== "sw.js" && !s.endsWith(".woff") && statSync("dist/" + s).isFile(),
+      s !== "sw.js" &&
+      !s.endsWith(".woff") &&
+      !s.endsWith(".mp3") &&
+      statSync("dist/" + s).isFile(),
   )
   .map((s) => "./" + s);
 const hash = createHash("sha256");

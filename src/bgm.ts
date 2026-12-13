@@ -1,0 +1,201 @@
+// 배경음악: 곡 고르기, 켬/끔, Web Audio 로 끊김 없이 반복 재생.
+// 곡 파일(public/bgm/song1~3.mp3)은 끝과 처음이 서로 스며들게 이어져 있어서(앞뒤 무음·페이드 없음)
+// AudioBufferSourceNode 의 loop 로 그대로 반복합니다.
+import { createElement, ListMusic, Volume2, VolumeX } from "lucide";
+
+export const songs = [
+  { name: "콩콩 나들이", file: "song1.mp3" },
+  { name: "파스텔 시티팝", file: "song2.mp3" },
+  { name: "포근한 오르골", file: "song3.mp3" },
+] as const;
+export const bgmKey = "shw.bgm.1";
+/** 효과음(말 건네는 멜로디 등)보다 작게 */
+export const bgmLevel = 0.2;
+export type Prefs = { song: number; on: boolean };
+type Store = Pick<Storage, "getItem" | "setItem">;
+
+export function loadPrefs(store?: Store): Prefs {
+  const base = { song: 0, on: true };
+  try {
+    const v = JSON.parse((store ?? localStorage).getItem(bgmKey) || "null");
+    if (v && Number.isInteger(v.song) && v.song >= 0 && v.song < songs.length)
+      base.song = v.song;
+    if (v && typeof v.on === "boolean") base.on = v.on;
+  } catch {
+    /* 저장값이 없거나 깨졌으면 기본값 */
+  }
+  return base;
+}
+export function savePrefs(prefs: Prefs, store?: Store) {
+  try {
+    (store ?? localStorage).setItem(bgmKey, JSON.stringify(prefs));
+  } catch {
+    /* 저장 공간이 없어도 음악은 계속 */
+  }
+}
+
+export function mountBgm(host: HTMLElement = document.body) {
+  const prefs = loadPrefs();
+  let ctx: AudioContext | undefined;
+  let unlocked = false;
+  let playing: {
+    song: number;
+    source: AudioBufferSourceNode;
+    level: GainNode;
+  } | null = null;
+  let token = 0;
+  const decoded = new Map<number, Promise<AudioBuffer>>();
+  const url = (i: number) => import.meta.env.BASE_URL + "bgm/" + songs[i].file;
+
+  function decode(i: number) {
+    if (!decoded.has(i))
+      decoded.set(
+        i,
+        fetch(url(i))
+          .then((res) => {
+            if (!res.ok) throw new Error("bgm " + res.status);
+            return res.arrayBuffer();
+          })
+          .then((data) => ctx!.decodeAudioData(data))
+          .catch((err) => {
+            decoded.delete(i);
+            throw err;
+          }),
+      );
+    return decoded.get(i)!;
+  }
+  function release(fade: number) {
+    const old = playing;
+    playing = null;
+    if (!old || !ctx) return;
+    const t = ctx.currentTime;
+    old.level.gain.cancelScheduledValues(t);
+    old.level.gain.setValueAtTime(old.level.gain.value, t);
+    old.level.gain.linearRampToValueAtTime(0, t + fade);
+    old.source.stop(t + fade + 0.05);
+    old.source.onended = () => old.level.disconnect();
+  }
+  async function sync() {
+    if (!unlocked || !ctx) return;
+    if (!prefs.on) {
+      token++;
+      release(0.4);
+      return;
+    }
+    if (playing?.song === prefs.song) return;
+    const mine = ++token;
+    const want = prefs.song;
+    try {
+      const buffer = await decode(want);
+      if (mine !== token) return;
+      void ctx.resume().catch(() => {});
+      release(0.6);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.loopStart = 0;
+      source.loopEnd = buffer.duration;
+      const level = ctx.createGain();
+      const t = ctx.currentTime;
+      level.gain.setValueAtTime(0, t);
+      level.gain.linearRampToValueAtTime(bgmLevel, t + 1.4);
+      source.connect(level).connect(ctx.destination);
+      source.start(t);
+      playing = { song: want, source, level };
+    } catch {
+      /* 곡을 못 불러와도 앱은 그대로 쓸 수 있어요(오프라인 등) */
+    }
+  }
+  function unlock() {
+    if (unlocked || !window.AudioContext) return;
+    try {
+      ctx = new AudioContext();
+      unlocked = true;
+      void ctx.resume().catch(() => {});
+      void sync();
+    } catch {
+      /* 오디오를 못 쓰는 환경 */
+    }
+  }
+  // 브라우저는 사용자의 첫 터치 뒤에만 소리를 허용한다.
+  for (const type of ["pointerdown", "keydown"])
+    document.addEventListener(type, unlock, { capture: true, once: true });
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend().catch(() => {});
+    else if (prefs.on) void ctx.resume().catch(() => {});
+  });
+
+  const box = document.createElement("div");
+  box.className = "bgm";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "bgm-menu";
+  menu.setAttribute("aria-label", "배경음악 곡 고르기");
+  menu.title = "곡 고르기";
+  menu.setAttribute("aria-expanded", "false");
+  menu.append(createElement(ListMusic));
+  const list = document.createElement("div");
+  list.className = "bgm-list";
+  list.hidden = true;
+  list.setAttribute("role", "group");
+  list.setAttribute("aria-label", "배경음악 곡");
+  const songButtons = songs.map((s, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.song = String(i);
+    b.textContent = s.name;
+    list.append(b);
+    return b;
+  });
+  box.append(list, toggle, menu);
+  host.append(box);
+
+  function paint() {
+    toggle.replaceChildren(createElement(prefs.on ? Volume2 : VolumeX));
+    toggle.className = "bgm-toggle" + (prefs.on ? " on" : "");
+    toggle.setAttribute("aria-pressed", String(prefs.on));
+    const label = prefs.on ? "배경음악 끄기" : "배경음악 켜기";
+    toggle.setAttribute("aria-label", label);
+    toggle.title = label;
+    songButtons.forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(i === prefs.song));
+      b.className = i === prefs.song ? "chosen" : "";
+    });
+  }
+  paint();
+  toggle.onclick = () => {
+    prefs.on = !prefs.on;
+    savePrefs(prefs);
+    paint();
+    unlock();
+    void sync();
+  };
+  menu.onclick = () => {
+    list.hidden = !list.hidden;
+    menu.setAttribute("aria-expanded", String(!list.hidden));
+  };
+  list.onclick = (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>(
+      "button[data-song]",
+    );
+    if (!b) return;
+    prefs.song = Number(b.dataset.song);
+    prefs.on = true; // 곡을 고르면 바로 들려준다
+    savePrefs(prefs);
+    paint();
+    unlock();
+    void sync();
+    list.hidden = true;
+    menu.setAttribute("aria-expanded", "false");
+  };
+  document.addEventListener("pointerdown", (e) => {
+    if (!list.hidden && !box.contains(e.target as Node)) {
+      list.hidden = true;
+      menu.setAttribute("aria-expanded", "false");
+    }
+  });
+  return { prefs, sync };
+}
