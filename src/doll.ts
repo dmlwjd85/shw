@@ -149,8 +149,13 @@ export function stickerGraphic(s: Sticker, local = false) {
     h,
     s.kind === "acc" && s.n >= 20 ? "none" : "xMidYMid meet",
   );
+  // Turn the baby animals toward the doll without changing older saved pets.
   const drawing =
-    s.kind === "acc" ? pads(s.n, w, h) + opaque(name, item) : item;
+    s.kind === "acc"
+      ? pads(s.n, w, h) + opaque(name, item)
+      : s.kind === "pet" && s.n >= 3 && s.x > 50
+        ? `<g transform="scale(-1 1)">${item}</g>`
+        : item;
   return local
     ? `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}" aria-hidden="true">${drawing}</svg>`
     : `<g transform="translate(${s.x * 3.2} ${s.y * 5}) rotate(${s.angle})">${drawing}</g>`;

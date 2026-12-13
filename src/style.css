@@ -832,3 +832,33 @@ output:not(:empty) {
     font-size: 13px;
   }
 }
+
+.grid.pets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  --columns: 2;
+  --rows: 4;
+}
+.pets .item {
+  flex-direction: column;
+  width: calc((100% + 6px) / var(--columns) - 6px);
+  height: calc((100% + 6px) / var(--rows) - 6px);
+  font-size: 16px;
+  white-space: nowrap;
+  gap: 4px;
+}
+.pets .doll {
+  min-height: 0;
+  flex: 1;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .grid.pets {
+    --columns: 4;
+    --rows: 2;
+  }
+  .pets .item {
+    font-size: clamp(12px, 3.5vw, 16px);
+    padding-inline: 0;
+  }
+}

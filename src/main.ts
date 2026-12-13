@@ -219,6 +219,7 @@ function editor() {
         : wearingHat && (tab === 1 || hats)
           ? btn("unhat", "모자 벗기", "", "unhat")
           : "";
+  const pageSize = tab === 5 ? pets.length : 6;
   const total = fitted
     ? eyewear
       ? glasses.length
@@ -236,6 +237,7 @@ function editor() {
             : tab === 2
               ? collections[collection].count
               : counts[tab];
+  const visible = Math.min(pageSize, total - offset * pageSize);
   return (
     header(
       home(),
@@ -246,9 +248,9 @@ function editor() {
     ) +
     `<section class="spread"><div class="paper">${scene(p)}<footer class="${selected === "down" || (typeof selected === "number" && selected >= 0 && p.stickers[selected].x > 50) ? "tools-left" : ""}">${editTools()}</footer></div>${rings}
 <div class="paper closet"><nav>${tabs.map((t, i) => btn("tab:" + i, t, "", tab === i ? "active" : "")).join("")}</nav>
-${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections outfits">${collections.map((c, k) => btn("set:" + k, c.name, "", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 4, 5, 6, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "장식", "모자", "손에 들기", "안경", "백팩", "숄더백"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid">
-${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
-  const pos = offset * 6 + j;
+${tab === 0 ? skinChoices() : tab === 2 ? `<div class="collections outfits">${collections.map((c, k) => btn("set:" + k, c.name, "", collection === k ? "chosen" : "")).join("")}</div>` : tab === 4 ? `<div class="collections accessories">${[3, 4, 5, 6, 0, 1, 2].map((k) => btn("kind:" + k, ["붙이기", "장식", "모자", "손에 들기", "안경", "백팩", "숄더백"][k], "", accessoryTab === k ? "chosen" : "")).join("")}</div>` : tab === 1 ? `<div class="collections">${btn("tab:1", "헤어", "", "chosen")}${btn("kind:2", "모자 세트")}</div>` : ""}<div class="grid${tab === 5 ? " pets" : ""}">
+${Array.from({ length: visible }, (_, j) => {
+  const pos = offset * pageSize + j;
   if (tab === 0)
     return btn(
       "face:" + pos,
@@ -294,6 +296,7 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   return btn(
     "item:" + i,
     art(items, accessories ? 7 : tab, undefined, "", {}, p.face) +
+      (tab === 5 ? `<span>${pets[i]}</span>` : "") +
       ((
         holding
           ? p.held?.[gripSide(i)] === i
@@ -325,7 +328,7 @@ ${Array.from({ length: Math.min(6, total - offset * 6) }, (_, j) => {
   );
 }).join(
   "",
-)}</div>${pager("offset", offset, Math.ceil(total / 6), clearItem)}</div></section>`
+)}</div>${tab === 5 ? "" : pager("offset", offset, Math.ceil(total / pageSize), clearItem)}</div></section>`
   );
 }
 function finish() {

@@ -116,8 +116,8 @@ it("옷장에는 인형의 손을 제외한 의상 그림만 표시한다", () =
   }
 });
 import { place, fitHead, unpack } from "./stickers";
-import { illustration } from "./doll";
-import { props } from "./content";
+import { illustration, stickerGraphic } from "./doll";
+import { props, pets } from "./content";
 it("예전 작품의 장식과 동물을 한 번만 꺼내고 기존 스티커 위치를 유지한다", () => {
   const p = fresh(9);
   p.stickers.push({ n: 0, x: 10, y: 30, size: 20, angle: 30 });
@@ -488,4 +488,37 @@ it("옛 작품에는 가방과 안경을 덧씌우지 않고, 양손에 다른 �
     expect(rotations.size).toBe(1);
     expect(rotations.has(undefined)).toBe(false);
   }
+});
+
+it("기존 동물 번호를 유지하고 아기 동물 네 마리를 먼저 보여 준다", () => {
+  expect(pets.slice(0, 3)).toEqual(["고양이", "토끼", "강아지"]);
+  const ids = pets.map((_, pos) => wardrobeIndex(5, pos, 0));
+  expect(ids).toEqual([3, 4, 5, 6, 0, 1, 2]);
+  const page = fresh(13);
+  for (const i of ids) {
+    page.items[5] = i;
+    expect(art(page.items, 5)).toContain(asset("pet" + i));
+  }
+});
+it("동물은 빈자리에 붙고 저장한 위치, 방향, 크기와 회전이 유지된다", () => {
+  const p = fresh(13);
+  for (const i of [3, 4, 5, 6]) place(p, "pet", i);
+  expect(new Set(p.stickers.map((s) => [s.x, s.y].join(","))).size).toBe(4);
+  const free = p.stickers.splice(1, 1)[0];
+  const again = place(p, "pet", 4);
+  expect(p.stickers[again]).toEqual(free);
+  const index = place(p, "pet", 3, 74, 37);
+  const right = p.stickers[index];
+  right.angle = 30;
+  right.size = 35;
+  expect(stickerGraphic(right, true)).toContain("scale(-1 1)");
+  expect(stickerGraphic({ ...right, x: 16 }, true)).not.toContain(
+    "scale(-1 1)",
+  );
+  expect(stickerGraphic({ ...right, n: 2 }, true)).not.toContain("scale(-1 1)");
+  const restored = JSON.parse(JSON.stringify(save([], p)))[0];
+  expect(restored.stickers).toEqual(p.stickers);
+  const svg = illustration(restored);
+  for (const i of [3, 4, 5, 6]) expect(svg).toContain(asset("pet" + i));
+  expect(svg).toContain("rotate(30)");
 });
