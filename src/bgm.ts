@@ -1,7 +1,16 @@
 // 배경음악: 곡 고르기, 켬/끔, Web Audio 로 끊김 없이 반복 재생.
 // 곡 파일(public/bgm/song1~3.mp3)은 끝과 처음이 서로 스며들게 이어져 있어서(앞뒤 무음·페이드 없음)
 // AudioBufferSourceNode 의 loop 로 그대로 반복합니다.
-import { createElement, ListMusic, Volume2, VolumeX } from "lucide";
+import {
+  createElement,
+  ListMusic,
+  Volume2,
+  VolumeX,
+  Bell,
+  BellOff,
+} from "lucide";
+import { createChimes } from "./chime";
+import type { Cue } from "./dialogue";
 
 export const songs = [
   { name: "콩콩 나들이", file: "song1.mp3" },
@@ -11,16 +20,17 @@ export const songs = [
 export const bgmKey = "shw.bgm.1";
 /** 효과음(말 건네는 멜로디 등)보다 작게 */
 export const bgmLevel = 0.2;
-export type Prefs = { song: number; on: boolean };
+export type Prefs = { song: number; on: boolean; chimes: boolean };
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 export function loadPrefs(store?: Store): Prefs {
-  const base = { song: 0, on: true };
+  const base = { song: 0, on: true, chimes: true };
   try {
     const v = JSON.parse((store ?? localStorage).getItem(bgmKey) || "null");
     if (v && Number.isInteger(v.song) && v.song >= 0 && v.song < songs.length)
       base.song = v.song;
     if (v && typeof v.on === "boolean") base.on = v.on;
+    if (v && typeof v.chimes === "boolean") base.chimes = v.chimes;
   } catch {
     /* 저장값이 없거나 깨졌으면 기본값 */
   }
@@ -37,7 +47,16 @@ export function savePrefs(prefs: Prefs, store?: Store) {
 export function mountBgm(host: HTMLElement = document.body) {
   const prefs = loadPrefs();
   let ctx: AudioContext | undefined;
-  let unlocked = false;
+  let chimes: ReturnType<typeof createChimes> | undefined;
+  function chime(cue: Cue["type"]) {
+    if (!prefs.chimes || !ctx || document.hidden) return;
+    try {
+      if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+      (chimes ??= createChimes(ctx)).play(cue);
+    } catch {
+      // 소리를 지원하지 않아도 말풍선은 그대로 보여 준다.
+    }
+  }
   let playing: {
     song: number;
     source: AudioBufferSourceNode;
@@ -76,7 +95,7 @@ export function mountBgm(host: HTMLElement = document.body) {
     old.source.onended = () => old.level.disconnect();
   }
   async function sync() {
-    if (!unlocked || !ctx) return;
+    if (!ctx) return;
     if (!prefs.on) {
       token++;
       release(0.4);
@@ -107,10 +126,9 @@ export function mountBgm(host: HTMLElement = document.body) {
     }
   }
   function unlock() {
-    if (unlocked || !window.AudioContext) return;
+    if (ctx || !window.AudioContext) return;
     try {
       ctx = new AudioContext();
-      unlocked = true;
       void ctx.resume().catch(() => {});
       void sync();
     } catch {
@@ -122,8 +140,10 @@ export function mountBgm(host: HTMLElement = document.body) {
     document.addEventListener(type, unlock, { capture: true, once: true });
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
-    if (document.hidden) void ctx.suspend().catch(() => {});
-    else if (prefs.on) void ctx.resume().catch(() => {});
+    if (document.hidden) {
+      chimes?.stop();
+      void ctx.suspend().catch(() => {});
+    } else if (prefs.on || prefs.chimes) void ctx.resume().catch(() => {});
   });
 
   const box = document.createElement("div");
@@ -133,15 +153,15 @@ export function mountBgm(host: HTMLElement = document.body) {
   const menu = document.createElement("button");
   menu.type = "button";
   menu.className = "bgm-menu";
-  menu.setAttribute("aria-label", "배경음악 곡 고르기");
-  menu.title = "곡 고르기";
+  menu.setAttribute("aria-label", "배경음악 곡 고르기와 말풍선 소리 설정");
+  menu.title = "곡 고르기와 말풍선 소리 설정";
   menu.setAttribute("aria-expanded", "false");
   menu.append(createElement(ListMusic));
   const list = document.createElement("div");
   list.className = "bgm-list";
   list.hidden = true;
   list.setAttribute("role", "group");
-  list.setAttribute("aria-label", "배경음악 곡");
+  list.setAttribute("aria-label", "소리 설정");
   const songButtons = songs.map((s, i) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -150,10 +170,20 @@ export function mountBgm(host: HTMLElement = document.body) {
     list.append(b);
     return b;
   });
+  const effects = document.createElement("button");
+  effects.type = "button";
+  effects.className = "bubble-sound";
+  effects.setAttribute("aria-label", "말풍선 소리");
+  list.append(effects);
   box.append(list, toggle, menu);
   host.append(box);
 
   function paint() {
+    effects.setAttribute("aria-pressed", String(prefs.chimes));
+    effects.replaceChildren(
+      createElement(prefs.chimes ? Bell : BellOff),
+      prefs.chimes ? "말풍선 소리 켬" : "말풍선 소리 끔",
+    );
     toggle.replaceChildren(createElement(prefs.on ? Volume2 : VolumeX));
     toggle.className = "bgm-toggle" + (prefs.on ? " on" : "");
     toggle.setAttribute("aria-pressed", String(prefs.on));
@@ -172,6 +202,13 @@ export function mountBgm(host: HTMLElement = document.body) {
     paint();
     unlock();
     void sync();
+  };
+  effects.onclick = () => {
+    prefs.chimes = !prefs.chimes;
+    savePrefs(prefs);
+    paint();
+    if (prefs.chimes) chime("tap");
+    else chimes?.stop();
   };
   menu.onclick = () => {
     list.hidden = !list.hidden;
@@ -197,5 +234,5 @@ export function mountBgm(host: HTMLElement = document.body) {
       menu.setAttribute("aria-expanded", "false");
     }
   });
-  return { prefs, sync };
+  return { prefs, sync, chime };
 }
