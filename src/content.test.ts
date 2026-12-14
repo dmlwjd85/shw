@@ -373,7 +373,7 @@ it("기존 작품 번호를 유지하고 긴치마의 밑단과 양손 위치를
     expect(drawing).toContain(asset("grip0_0"));
   }
 });
-it("마이크 크기와 관계없이 어깨부터 손까지 같은 그림 한 장을 같은 위치에 둔다", () => {
+it("마이크 크기와 관계없이 한 장의 그림으로 손목 위치를 고정한다", () => {
   for (let a = 0; a < 2; a++)
     for (let n = 0; n < counts[2]; n++) {
       const p = fresh(12);
@@ -393,6 +393,31 @@ it("마이크 크기와 관계없이 어깨부터 손까지 같은 그림 한 �
       }
       expect(placements.size).toBe(1);
     }
+});
+it("긴소매에서는 마이크의 윗팔을 숨기고 반팔에서는 소매까지 이어 준다", () => {
+  for (let n = 0; n < counts[2]; n++)
+    for (const skin of [0, 1])
+      for (const step of [-2, -1, 0, 1, 2, 3]) {
+        const svg = art([skin, 8, n, 0, -1, -1], -1, undefined, "", {
+          bent: 1,
+          scale: { bent: step },
+        });
+        const arm = /id="handle\d+arm"/.test(svg);
+        const cut = svg.match(/id="handle\d+gripOnly"><path d="([^"]+)"/);
+        expect(arm).toBe(!hasCuffs(n) && step !== 0);
+        if (hasCuffs(n) && step === 0) {
+          // The upper arm ends 47 units from the left of the painting.
+          // Leave the wrist and the prop on the other side of the cut.
+          const tag = svg.match(/<image [^>]+>/g)!.find((image) =>
+            image.includes(asset("grip1_" + skin)),
+          )!;
+          const x = Number(tag.match(/ x="([\d.]+)"/)![1]);
+          const y = Number(tag.match(/ y="([\d.]+)"/)![1]);
+          const corner = cut?.[1].match(/^M0 ([\d.]+)H([\d.]+)V0H320V500H0Z$/);
+          expect(Number(corner?.[1]) - y).toBeCloseTo(64.5);
+          expect(Number(corner?.[2]) - x).toBeCloseTo(47);
+        } else expect(cut).toBeNull();
+      }
 });
 it("모자나 헤어를 바꿔도 표정 그림의 가로세로 비율을 유지한다", () => {
   for (const a of [0, 1])

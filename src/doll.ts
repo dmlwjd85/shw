@@ -568,12 +568,16 @@ function grip(
       `<use href="#${id}" transform="${transform}"/>`,
     );
   };
+  // A long sleeve supplies the upper arm. Cut the microphone painting
+  // in its own coordinates, before wrist rotation. A cuff clip alone
+  // leaves a crescent of the arm in the space reserved for the prop.
+  const cuffedMic = mic && !!clip;
   let drawing = sprite;
   if (delta) {
     const steps = 10;
     drawing =
       `<defs><g id="${id}">${sprite}</g></defs>` +
-      (mic
+      (mic && !cuffedMic
         ? clipped(
             id + "arm",
             `M0 0H${split}V${pivot + 0.15}H0Z`,
@@ -589,6 +593,14 @@ function grip(
         ),
       ).join("") +
       band(len, 110, delta, 1 + delta);
+  } else if (cuffedMic) {
+    // Same split as the resize bands. Keep the whole hand below the
+    // pivot and the microphone to the right of the transparent gap.
+    drawing = clipped(
+      id + "gripOnly",
+      `M0 ${pivot}H${split}V0H320V500H0Z`,
+      sprite,
+    );
   }
   // Pivot the entire grasp at the cuff, keeping the hand and prop together.
   if (side === "bent") {
