@@ -23,8 +23,8 @@ describe("설치판 확장팩 체험", () => {
     expect(parseTrial(JSON.stringify(trialIds.concat(trialIds)))).toEqual(
       trialIds,
     );
-    expect(selection([]).count).toBe(118);
-    expect(selection(trialIds).count).toBe(281);
+    expect(selection([]).count).toBe(130);
+    expect(selection(trialIds).count).toBe(293);
     expect(selection(trialIds).count).toBe(selection([bundle.sku]).count);
   });
   it("모든 조합에서 코디와 소품 선택이 가능하고 무작위 코디는 선택한 팩만 쓴다", () => {
@@ -45,10 +45,19 @@ describe("설치판 확장팩 체험", () => {
   });
   it("전체를 켜면 원래의 분류와 순서로 보인다", () => {
     for (const t of [1, 2, 3, 4, 5, 6])
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < (t === 2 ? collections.length : 7); k++) {
         const ids = choices(t, k, k, selection(trialIds).allow);
         expect(ids).toEqual(choices(t, k, k, allItems));
         if (t !== 2 && t !== 4) expect(ids).toHaveLength(counts[t]);
       }
   });
+});
+
+it("바지와 트레이닝복은 구매 없이 여섯 벌씩 한 화면에서 고를 수 있다", () => {
+  for (const [i, name] of ["바지", "트레이닝복"].entries()) {
+    const set = collections.findIndex((c) => c.name === name);
+    expect(choices(2, 0, set, selection([]).allow)).toEqual(
+      Array.from({ length: 6 }, (_, j) => 62 + i * 6 + j),
+    );
+  }
 });

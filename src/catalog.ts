@@ -8,6 +8,9 @@ import {
   hairNames,
   hatNames,
   outfitNames,
+  firstPants,
+  pants,
+  tracksuits,
   pets,
   places,
   handheld,
@@ -126,6 +129,7 @@ export const contents: Record<Pack, Partial<Record<Category, number[]>>> = {
     outfit: [
       0, 1, 3, 6, 12, 15, 20, 23, 24, 29, 32, 33, 39, 40, 44, 46, 51, 52, 57,
       58,
+      ...ids(firstPants, firstPants + pants.length + tracksuits.length - 1),
     ],
     hair: [2, 8, 9, 10, 11, 12, 14, 15],
     shoes: [0, 4, 6, 8, 11, 12, 15, 16, 18, 20],
@@ -187,6 +191,7 @@ export function itemsIn(pack: Pack) {
       id,
       name: names[category][id],
       added:
+        (category === "outfit" && id >= firstPants) ||
         (category === "pet" && id >= 9) ||
         (category === "sticker" && id >= 30) ||
         (category === "furniture" && id >= 15),

@@ -606,3 +606,25 @@ it("긴치마 여섯 벌은 빈손의 팔 그림을 손목까지만 표시한다
       expect(illustration(page)).toContain(asset("grip1_" + skin));
     }
 });
+
+it("바지와 트레이닝복은 저장한 번호를 유지하고 신발 양쪽을 밑단에 맞춘다", () => {
+  for (let n = 62; n < 74; n++) {
+    const set = collectionFor(n);
+    expect(collections[set].name).toBe(n < 68 ? "바지" : "트레이닝복");
+    const page = fresh(12);
+    page.items[2] = n;
+    for (let shoe = 0; shoe < counts[3]; shoe++) {
+      page.items[3] = shoe;
+      const saved = JSON.parse(JSON.stringify(save([], page)))[0];
+      for (const seated of [false, true]) {
+        const svg = illustration(saved, seated);
+        expect(svg).toContain(asset("d" + n));
+        expect(svg.split(asset("shoe" + shoe))).toHaveLength(2);
+        expect(svg.match(/<use href="#doll\d+pair"/g)).toHaveLength(2);
+        expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+        if (seated)
+          expect(svg).toMatch(/kneecap.*id="doll\d+sleeve".*class="hands"/s);
+      }
+    }
+  }
+});

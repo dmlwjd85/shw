@@ -48,18 +48,18 @@ describe("보호자 확장팩", () => {
     const { store, sync } = setup([stage]);
     sync.mockRejectedValueOnce(new Error("offline"));
     await store.start();
-    expect(store.count).toBe(153);
+    expect(store.count).toBe(165);
     expect(store.panel()).toContain("다시 시도");
     await store.refresh(true);
     expect(store.panel()).toContain("중복 제외");
     expect(store.panel()).toContain("구매 내역을 복원");
     sync.mockResolvedValueOnce({ owned: [collection], pending: [], retry: [] });
     await store.refresh();
-    expect(store.count).toBe(281);
+    expect(store.count).toBe(293);
     expect(store.panel().match(/보유 중/g)).toHaveLength(6);
     sync.mockResolvedValueOnce({ owned: [], pending: [], retry: [] });
     await store.refresh();
-    expect(store.count).toBe(118);
+    expect(store.count).toBe(130);
   });
   it("보류와 승인 오류는 전집과 중복 구매를 막지만 아이템을 열지 않는다", async () => {
     const { store, sync } = setup();
@@ -72,7 +72,7 @@ describe("보호자 확장팩", () => {
     expect(store.panel()).toContain("승인 대기");
     expect(store.panel()).toContain("확인 중");
     expect(store.panel()).toContain("중복 제외");
-    expect(store.count).toBe(118);
+    expect(store.count).toBe(130);
   });
   it("가격이 없으면 구매를 시작하지 않는다", async () => {
     const { store, prices } = setup();
@@ -97,10 +97,10 @@ describe("보호자 확장팩", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(buy).toHaveBeenCalledTimes(1);
     expect(buy).toHaveBeenCalledWith({ sku: stage, price: "₩1,900" });
-    expect(store.count).toBe(118);
+    expect(store.count).toBe(130);
     cancel();
     await vi.advanceTimersByTimeAsync(1);
     expect(store.panel()).toContain("취소");
-    expect(store.count).toBe(118);
+    expect(store.count).toBe(130);
   });
 });

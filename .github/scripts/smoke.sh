@@ -77,9 +77,9 @@ expect_screen() {
 }
 expect_screen cover "확장팩"
 tap cover "확장팩"
-expect_screen packs "118종"
+expect_screen packs "130종"
 tap packs "모두 켜기"
-expect_screen all "281종"
+expect_screen all "293종"
 adb shell input keyevent 4
 expect_screen back "새로 꾸미기"
 tap back "아이돌 무대"

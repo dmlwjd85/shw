@@ -784,6 +784,9 @@ output:not(:empty) {
 .collections.accessories {
   width: 100%;
 }
+.collections.outfits {
+  gap: 1px;
+}
 .collections.outfits button,
 .collections.accessories button {
   flex: auto;
