@@ -218,8 +218,9 @@ export function mountRoom(
     stage.innerHTML = items()
       .map((p, i) => {
         const doll = p.kind === actor;
+        const animation = !motion || p.pose === "lie" ? "" : p.pose === "sit" ? "data-blink" : "data-live";
         return `<button class="fitting k${p.kind}${doll ? " guest" : ""}" data-room="touch:${i}" aria-label="${label(p)}" aria-pressed="${p.on}" style="${placeStyle(p)}">
- ${doll ? `<span ${motion && !p.pose ? "data-live" : ""}>${drawGuest(p)}</span>` : artwork(p)}
+ ${doll ? `<span ${animation}>${drawGuest(p)}</span>` : artwork(p)}
  </button>`;
       })
       .join("");

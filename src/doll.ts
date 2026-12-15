@@ -222,20 +222,24 @@ const features = [
 function expression(a: number, portrait: number, face: number) {
   const rest = face === -1;
   if (rest) face = 1;
-  if (!face || !faces[face]) return "";
-  const id = "portrait" + serial++;
+  if (!faces[face]) return "";
   const [cx, eye, width] = features[a][portrait];
   const cy = portraitY(a, portrait, eye);
+  const position = `translate(${cx} ${cy}) scale(${width / 60} 1)`;
+  const eyes = rest || face === 4 ? "" :
+    `<g data-eyes="${face}" data-tone="${a}" transform="${position}" pointer-events="none" aria-hidden="true"/>`;
+  if (!face) return eyes;
+  const id = "portrait" + serial++;
   const sprite = (faces.length - 1) * a + face - 1;
   // Preserve the painted proportions even when a fringe sits low.
   const h = (width * 368) / 300;
   // Feather the cheeks while preserving the original fringe, brows and jaw.
-  return `<g class="expression" transform="translate(${cx} ${cy}) scale(${width / 60} 1)">
+  return `<g class="expression" transform="${position}">
   <defs><filter id="${id}soft"><feGaussianBlur stdDeviation="1.45"/></filter>
   <mask id="${id}" maskUnits="userSpaceOnUse" x="-34" y="-16" width="68" height="48" style="mask-type:alpha">
   <path fill="white" filter="url(#${id}soft)" d="${rest ? "M-28 -8 Q-17 -15 -5 -8 Q0 -5 5 -8 Q17 -15 28 -8 L28 6 Q25 11 16 13 L12 22 Q0 26 -12 22 L-16 13 Q-25 11 -28 6Z" : `M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z`}"/>
   </mask></defs>
-  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}${rest ? sleepingEyes(id, a) : ""}</g></g>`;
+  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}${rest ? sleepingEyes(id, a) : ""}</g></g>${eyes}`;
 }
 
 function sleepingEyes(id: string, tan: number) {
