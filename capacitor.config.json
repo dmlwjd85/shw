@@ -1,0 +1,8 @@
+{
+  "appId": "com.jjaem.shw",
+  "appName": "별빛 옷장",
+  "webDir": "dist-app",
+  "android": {
+    "backgroundColor": "#fff7f1"
+  }
+}

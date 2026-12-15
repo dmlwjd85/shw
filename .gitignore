@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-app
 dist-ssr
 *.local
 
@@ -22,3 +23,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Private Android credentials never belong in the app source.
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pass
+*.key
+keystore.properties

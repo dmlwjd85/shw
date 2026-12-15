@@ -373,7 +373,7 @@ it("기존 작품 번호를 유지하고 긴치마의 밑단과 양손 위치를
     expect(drawing).toContain(asset("grip0_0"));
   }
 });
-it("마이크 크기와 관계없이 어깨부터 손까지 같은 그림 한 장을 같은 위치에 둔다", () => {
+it("마이크 크기와 관계없이 한 장의 그림으로 손목 위치를 고정한다", () => {
   for (let a = 0; a < 2; a++)
     for (let n = 0; n < counts[2]; n++) {
       const p = fresh(12);
@@ -393,6 +393,31 @@ it("마이크 크기와 관계없이 어깨부터 손까지 같은 그림 한 �
       }
       expect(placements.size).toBe(1);
     }
+});
+it("긴소매에서는 마이크의 윗팔을 숨기고 반팔에서는 소매까지 이어 준다", () => {
+  for (let n = 0; n < counts[2]; n++)
+    for (const skin of [0, 1])
+      for (const step of [-2, -1, 0, 1, 2, 3]) {
+        const svg = art([skin, 8, n, 0, -1, -1], -1, undefined, "", {
+          bent: 1,
+          scale: { bent: step },
+        });
+        const arm = /id="handle\d+arm"/.test(svg);
+        const cut = svg.match(/id="handle\d+gripOnly"><path d="([^"]+)"/);
+        expect(arm).toBe(!hasCuffs(n) && step !== 0);
+        if (hasCuffs(n) && step === 0) {
+          // The upper arm ends 47 units from the left of the painting.
+          // Leave the wrist and the prop on the other side of the cut.
+          const tag = svg.match(/<image [^>]+>/g)!.find((image) =>
+            image.includes(asset("grip1_" + skin)),
+          )!;
+          const x = Number(tag.match(/ x="([\d.]+)"/)![1]);
+          const y = Number(tag.match(/ y="([\d.]+)"/)![1]);
+          const corner = cut?.[1].match(/^M0 ([\d.]+)H([\d.]+)V0H320V500H0Z$/);
+          expect(Number(corner?.[1]) - y).toBeCloseTo(64.5);
+          expect(Number(corner?.[2]) - x).toBeCloseTo(47);
+        } else expect(cut).toBeNull();
+      }
 });
 it("모자나 헤어를 바꿔도 표정 그림의 가로세로 비율을 유지한다", () => {
   for (const a of [0, 1])
@@ -565,5 +590,41 @@ it("반팔마다 팔을 소매 입구에 맞추고 팔찌와 가방의 중심을
       handBox(n, { down: 0 }, "down").match(/^left:([\d.]+)/)?.[1],
     );
     expect(left * 3.2 + 35).toBeCloseTo(fit.dx);
+  }
+});
+
+it("긴치마 여섯 벌은 빈손의 팔 그림을 손목까지만 표시한다", () => {
+  for (const skin of [0, 1])
+    for (const i of longSkirts.keys()) {
+      const page = fresh(12);
+      page.items = [skin, 8, firstLongSkirt + i, 0, -1, -1];
+      const clip = illustration(page).match(
+        /<clipPath id="[^"]*cuffsL"><path d="([^"]+)"/,
+      )?.[1];
+      expect(clip).toMatch(/l5 -6\s*H260/);
+      page.held = { bent: 1 };
+      expect(illustration(page)).toContain(asset("grip1_" + skin));
+    }
+});
+
+it("바지와 트레이닝복은 저장한 번호를 유지하고 신발 양쪽을 밑단에 맞춘다", () => {
+  for (let n = 62; n < 74; n++) {
+    const set = collectionFor(n);
+    expect(collections[set].name).toBe(n < 68 ? "바지" : "트레이닝복");
+    const page = fresh(12);
+    page.items[2] = n;
+    for (let shoe = 0; shoe < counts[3]; shoe++) {
+      page.items[3] = shoe;
+      const saved = JSON.parse(JSON.stringify(save([], page)))[0];
+      for (const seated of [false, true]) {
+        const svg = illustration(saved, seated);
+        expect(svg).toContain(asset("d" + n));
+        expect(svg.split(asset("shoe" + shoe))).toHaveLength(2);
+        expect(svg.match(/<use href="#doll\d+pair"/g)).toHaveLength(2);
+        expect(svg).not.toMatch(/NaN|undefined|Infinity/);
+        if (seated)
+          expect(svg).toMatch(/kneecap.*id="doll\d+sleeve".*class="hands"/s);
+      }
+    }
   }
 });

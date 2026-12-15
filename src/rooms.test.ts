@@ -1,8 +1,10 @@
 import { it, expect } from "vitest";
-import { fresh } from "./content";
+import { counts, firstHat, fresh } from "./content";
 import { asset } from "./doll";
 import {
   actor,
+  changePose,
+  moveLayer,
   drawerOpen,
   drawerAt,
   toggleDrawer,
@@ -100,4 +102,103 @@ it("예전 서랍장의 첫 칸과 옷장 문은 새 서랍을 열어도 유지�
   expect(wardrobe.on).toBe(true);
   wardrobe.on = false;
   expect(drawerOpen(wardrobe, 0)).toBe(true);
+});
+
+it("한 칸씩 앞뒤로 보내고 저장해도 가구 상태가 그대로다", () => {
+  const rooms = initialRooms();
+  const row = rooms.layouts[0];
+  const [window, wardrobe, cabinet, lamp, flowers] = row;
+  toggleDrawer(cabinet, 1);
+  expect(moveLayer(row, 2, 3)).toBe(3);
+  expect(row).toEqual([window, wardrobe, lamp, cabinet, flowers]);
+  expect(moveLayer(row, 3, 2)).toBe(2);
+  expect(moveLayer(row, 2, -1)).toBe(0);
+  expect(moveLayer(row, 0, row.length)).toBe(row.length - 1);
+  expect(restoreRooms(JSON.stringify(rooms), []).layouts[0]).toEqual([
+    window,
+    wardrobe,
+    lamp,
+    flowers,
+    cabinet,
+  ]);
+  expect(drawerOpen(cabinet, 1)).toBe(true);
+});
+it("가까운 의자에 앉고 침대로 옮겼다가 일어나면 인형과 가구가 복원된다", () => {
+  const rooms = initialRooms();
+  const page = fresh(0);
+  const sofa = piece(4, 17, 85);
+  const chair = piece(14, 76, 83, 0.6, true);
+  const bed = piece(3, 48, 91, 1.2, true);
+  const doll = { ...piece(actor, 70, 82, 1.1), page: page.id };
+  const row = (rooms.layouts[0] = [sofa, chair, bed, doll]);
+  const seated = changePose(row, 3, "sit");
+  expect(row).toHaveLength(3);
+  expect(row[seated]).toMatchObject({
+    pose: "sit",
+    size: 0.6,
+    support: { kind: 14, on: true },
+  });
+  expect(restoreRooms(JSON.stringify(rooms), []).layouts[0]).toEqual([
+    sofa,
+    chair,
+    bed,
+  ]);
+  const restored = restoreRooms(JSON.stringify(rooms), [page]).layouts[0];
+  const lying = changePose(restored, moveLayer(restored, seated, 0), "lie");
+  expect(restored).toContainEqual(chair);
+  expect(restored[lying]).toMatchObject({
+    pose: "lie",
+    size: 1.2,
+    support: { kind: 3, on: true },
+  });
+  changePose(restored, lying);
+  expect(restored).toHaveLength(4);
+  expect(restored).toContainEqual(bed);
+  expect(restored.at(-1)).toEqual({
+    ...piece(actor, 48, 91, 1.1),
+    page: page.id,
+  });
+});
+it("빈 방에서도 쉴 수 있고 일어난 뒤 원래 가방과 손 소품이 남는다", () => {
+  const page = fresh(0);
+  page.worn = { bag: 2 };
+  page.held = { bent: 1 };
+  const row = [{ ...piece(actor, 50, 87), page: page.id }];
+  for (const pose of ["sit", "lie", undefined] as const) {
+    changePose(row, 0, pose);
+    expect(row).toHaveLength(1);
+    expect(row[0].support).toBeUndefined();
+    const drawing = guest(page, row[0].pose);
+    expect(drawing.includes(asset("bag2"))).toBe(!pose);
+    expect(drawing.includes(asset("grip1_0"))).toBe(!pose);
+  }
+});
+it("누울 때만 양쪽 눈을 감고 일어나면 원래 표정과 안경이 돌아온다", () => {
+  const page = fresh(0);
+  page.face = 2;
+  page.worn = { glasses: 3 };
+  for (const skin of [0, 1])
+    for (let i = 0; i < 24; i++) {
+      page.items[0] = skin;
+      page.items[1] = i % 16;
+      page.items[4] = i < 16 ? -1 : firstHat + i - 16;
+      const rest = guest(page, "lie");
+      expect(rest).toContain("sleeping-eyes");
+      expect(rest).not.toContain("spectacles");
+      const awake = guest(page);
+      expect(awake).not.toContain("sleeping-eyes");
+      expect(awake).toContain("spectacles");
+      expect(awake).toContain(asset(skin ? "face6" : "face1"));
+    }
+});
+it("앉을 때 모든 옷의 무릎선을 잡고 서면 원래 옷으로 돌아온다", () => {
+  const page = fresh(0);
+  for (let i = 0; i < counts[2]; i++) {
+    page.items[2] = i;
+    page.items[3] = i % counts[3];
+    const sitting = guest(page, "sit");
+    expect(sitting).toContain("kneecap");
+    expect(sitting).not.toMatch(/NaN|undefined|Infinity|sleeping-eyes/);
+    expect(guest(page)).not.toContain("kneecap");
+  }
 });

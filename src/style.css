@@ -784,6 +784,9 @@ output:not(:empty) {
 .collections.accessories {
   width: 100%;
 }
+.collections.outfits {
+  gap: 1px;
+}
 .collections.outfits button,
 .collections.accessories button {
   flex: auto;
@@ -1032,4 +1035,130 @@ output:not(:empty) {
 }
 .bgm .voice-toggle:not(.on) {
   color: #9b8a93;
+}
+
+.cover-pair,
+.trial-actions {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 330px);
+}
+.cover-pair button,
+.trial-actions button {
+  flex: 1;
+  padding: 6px;
+  white-space: nowrap;
+  font-size: clamp(15px, 4vw, 18px);
+}
+.trial-list {
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 2px 3px 10px;
+  gap: 10px;
+}
+.trial-list button,
+.trial-intro {
+  width: min(100%, 580px);
+  text-align: left;
+  padding: 8px;
+  gap: 12px;
+  flex: none;
+}
+.trial-intro {
+  text-align: center;
+  line-height: 1.4;
+  font-size: 16px;
+}
+.trial-intro strong {
+  color: var(--pink);
+  display: block;
+  font-size: 22px;
+}
+.trial-list img {
+  width: clamp(56px, 16vw, 80px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.trial-list img.trial-pet {
+  object-fit: contain;
+  background: #fff0ec;
+}
+.trial-list button span {
+  flex: 1;
+  font-size: clamp(15px, 4vw, 19px);
+  word-break: keep-all;
+}
+.trial-list small {
+  display: block;
+  color: #7e5f74;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.trial-list b {
+  border-radius: 20px;
+  background: #f5edf2;
+  padding: 8px 10px;
+  font-size: 15px;
+  font-weight: 400;
+}
+.trial-list [aria-pressed="true"] {
+  border-color: var(--pink);
+  background: #fff6f6;
+}
+.trial-list [aria-pressed="true"] b {
+  background: var(--pink);
+  color: white;
+}
+.trial-actions {
+  padding-bottom: 12px;
+}
+.trial header > div {
+  flex: 1;
+}
+@media (orientation: portrait) {
+  .native-app main:not(.room) {
+    height: calc(100dvh - 56px);
+    min-height: 530px;
+  }
+  .native-app .cover article {
+    flex: 0 0 auto;
+  }
+  .native-app .cover .portrait {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    width: min(80%, 34dvh);
+    max-height: 47dvh;
+  }
+  .native-app .cover {
+    justify-content: center;
+    padding-block: 12px;
+  }
+  .native-app .trial-list {
+    overscroll-behavior: contain;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .native-app .cover .portrait {
+    background-position: center 32%;
+    width: min(76%, 30dvh);
+    padding-bottom: 4px;
+  }
+  .native-app .cover article {
+    gap: 6px;
+  }
+  .native-app .cover {
+    gap: 10px;
+  }
+  .native-app .cover small {
+    display: none;
+  }
+  .native-app .closet .grid {
+    min-height: 0;
+  }
+  .native-app .cover h1 {
+    font-size: 28px;
+  }
 }

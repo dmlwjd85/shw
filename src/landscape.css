@@ -1,0 +1,447 @@
+/* 앱의 가로 화면에서는 높이를 전부 쓰고 음악 조작을 오른쪽에 모은다. */
+@media (orientation: landscape) {
+  .native-app {
+    --rail: 54px;
+    --pad: clamp(6px, 1.6dvh, 14px);
+    --tap: clamp(38px, 11.7dvh, 48px);
+    padding-right: var(--rail);
+  }
+  .native-app main {
+    width: min(100%, 1460px);
+    height: min(100dvh, 1040px);
+    min-height: 0;
+    padding: var(--pad);
+    gap: var(--pad);
+    border-radius: 0;
+    align-self: center;
+  }
+  .native-app .bgm {
+    width: var(--rail);
+    right: 0;
+    bottom: 50%;
+    translate: 0 50%;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .native-app .bgm-list {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 220px;
+    max-height: 96dvh;
+    overflow: auto;
+  }
+  .native-app:has(.immersive) .bgm {
+    display: none;
+  }
+  .native-app .cover,
+  .native-app .spread,
+  .native-app .stage {
+    flex-direction: row;
+  }
+  .native-app .cover {
+    justify-content: space-evenly;
+    padding: var(--pad) 3%;
+    gap: 4%;
+  }
+  .native-app .cover .portrait {
+    flex: none;
+    width: min(46%, 74dvh);
+    min-width: 0;
+    height: min(96%, 86dvh);
+    padding-bottom: var(--pad);
+    background-position: 50% 30%;
+  }
+  .native-app .cover article {
+    flex: 1;
+    max-width: min(50%, 460px);
+    gap: clamp(6px, 1.7dvh, 16px);
+  }
+  .native-app .cover h1 {
+    font-size: clamp(24px, 7.8dvh, 60px);
+    margin: 0;
+    line-height: 1.08;
+  }
+  .native-app .cover article > button,
+  .native-app .cover-pair {
+    width: 100%;
+  }
+  .native-app .cover article button {
+    min-height: var(--tap);
+  }
+  .native-app .cover article > button {
+    font-size: clamp(16px, 4.6dvh, 22px);
+  }
+  .native-app .trial-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pad);
+    max-width: 1140px;
+    align-content: safe center;
+    padding: 4px;
+  }
+  .native-app .trial-list button {
+    height: 100%;
+    min-height: 0;
+  }
+  .native-app .trial-intro {
+    background: #fae8ee;
+    border-radius: 16px;
+  }
+  .native-app .trial-list img {
+    width: clamp(48px, 14dvh, 90px);
+  }
+  .native-app .trial-actions {
+    padding: 0;
+    max-width: 100%;
+    width: 440px;
+  }
+  .native-app .spread {
+    gap: var(--pad);
+  }
+  .native-app .spread aside {
+    display: none;
+  }
+  .native-app .paper {
+    gap: var(--pad);
+    padding: var(--pad);
+    min-height: 0;
+  }
+  .native-app .paper:first-child {
+    position: relative;
+    flex: 0 1 45%;
+    padding: 4px;
+  }
+  .native-app .paper:first-child footer {
+    position: absolute;
+    flex-direction: column;
+    right: 9px;
+    bottom: 10px;
+    gap: 5px;
+  }
+  .native-app .paper:first-child footer.tools-left {
+    left: 9px;
+    right: auto;
+  }
+  .native-app .paper:first-child button {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    border-radius: 14px;
+    background-color: #fffef9ef;
+  }
+  .native-app .paper:first-child .primary {
+    background: var(--pink);
+  }
+  .native-app .closet nav {
+    flex-wrap: nowrap;
+  }
+  .native-app .closet nav button {
+    flex: auto;
+    min-height: var(--tap);
+  }
+  .native-app .grid:not(.pets) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .native-app .grid.pets:has(> .item:last-child:nth-child(-n + 4)) {
+    --rows: 1;
+  }
+  .native-app .grid.pets:has(> .item:last-child:nth-child(-n + 4)) .item {
+    max-height: 160px;
+    align-self: center;
+  }
+  .native-app .stage {
+    gap: 3%;
+    padding: 0 2%;
+    align-items: center;
+  }
+  .native-app .stage .scene {
+    max-width: 48%;
+    height: 100%;
+  }
+  .native-app .stage article {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(6px, 2dvh, 15px);
+  }
+  .native-app .stage article > button {
+    width: 100%;
+    padding: 6px;
+    font-size: clamp(15px, 1.7vw, 21px);
+    word-break: keep-all;
+  }
+  .native-app .stage h2 {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  .native-app .gallery .scene {
+    max-width: min(100%, 65dvh);
+    max-height: none;
+  }
+  .native-app .themes nav button {
+    flex-direction: row;
+    white-space: nowrap;
+  }
+  .native-app .landscapes {
+    gap: var(--pad);
+    grid-template-columns: repeat(auto-fit, minmax(20%, 1fr));
+  }
+  .native-app .landscapes span {
+    padding: 6px 10px;
+    font-size: clamp(14px, 1.7vw, 20px);
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  .native-app
+    main
+    button:not(
+      .item,
+      .fitting,
+      .sticker,
+      .hand-target,
+      .room-choices button,
+      .collections button,
+      .tone0,
+      .tone1
+    ) {
+    min-height: var(--tap);
+  }
+  .native-app header h1 {
+    font-size: clamp(19px, 5.4dvh, 27px);
+  }
+  .native-app header button,
+  .native-app .themes nav button,
+  .native-app .trial-actions button {
+    padding: 4px 9px;
+    font-size: 16px;
+  }
+  .native-app header,
+  .native-app header > div,
+  .native-app nav {
+    gap: 5px;
+  }
+  .native-app .cover small {
+    display: none;
+  }
+  .native-app .cover article > button {
+    padding: 4px 8px;
+  }
+  .native-app .cover .portrait .bubble {
+    font-size: 13px;
+    max-width: 98%;
+    top: 3%;
+  }
+  .native-app .trial-list button {
+    gap: 7px;
+    padding: 5px;
+  }
+  .native-app .trial-list small {
+    font-size: 13px;
+  }
+  .native-app .trial-list b {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .native-app .trial-list button span,
+  .native-app .trial-intro {
+    font-size: 15px;
+  }
+  .native-app .trial-intro strong {
+    font-size: 18px;
+  }
+  .native-app .closet {
+    padding: 4px;
+    gap: 4px;
+  }
+  .native-app .closet nav {
+    gap: 3px;
+  }
+  .native-app .closet nav button {
+    font-size: clamp(13px, 1.7vw, 16px);
+    padding: 2px;
+  }
+  .native-app .collections {
+    gap: 1px;
+    padding: 2px;
+  }
+  .native-app .collections button {
+    font-size: clamp(12px, 1.65vw, 16px);
+    min-height: clamp(31px, 9dvh, 38px);
+    padding-block: 2px;
+  }
+  .native-app .grid {
+    gap: 3px;
+  }
+  .native-app .grid.pets {
+    gap: 6px;
+    align-content: center;
+  }
+  .native-app .pets .item {
+    font-size: clamp(11px, 1.62vw, 15px);
+    gap: 1px;
+    padding: 0;
+  }
+  .native-app .item > .lucide-check {
+    width: 20px;
+    height: 20px;
+    right: 0;
+  }
+  .native-app .closet footer,
+  .native-app .closet footer button {
+    font-size: 14px;
+  }
+  .native-app .closet footer {
+    gap: 6px;
+  }
+  .native-app .scene .bubble {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .native-app .stage article > button {
+    flex-direction: column;
+    min-height: 48px;
+    gap: 3px;
+    padding: 5px;
+  }
+  .native-app .stage h2 {
+    font-size: 18px;
+  }
+  .native-app .stage .scene {
+    max-width: 46%;
+  }
+  .native-app .gallery article {
+    gap: 4px;
+  }
+  .native-app .gallery h2 {
+    font-size: 17px;
+  }
+  .native-app .gallery button {
+    font-size: 15px;
+    padding: 3px 8px;
+  }
+  .native-app .album > button {
+    position: absolute;
+    right: calc(var(--rail) + 12px);
+    bottom: 10px;
+    padding: 3px 8px;
+    font-size: 15px;
+  }
+  .native-app .room-tray {
+    width: clamp(220px, 34vw, 325px);
+  }
+  .native-app .room-tools {
+    min-height: var(--tap);
+    gap: 3px;
+  }
+  .native-app .room-tools button {
+    min-width: 32px;
+    font-size: 14px;
+    padding: 3px 5px;
+  }
+  .native-app .room-tools span {
+    gap: 3px;
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  .native-app .trial-list small {
+    display: none;
+  }
+  .native-app .trial-intro {
+    line-height: 1.12;
+    font-size: 13px;
+    padding: 4px;
+  }
+  .native-app .trial-list button {
+    padding: 3px 6px;
+  }
+  .native-app .stage h2 {
+    display: none;
+  }
+  .native-app .cover article {
+    gap: 5px;
+  }
+  .native-app .cover h1 button {
+    min-width: 34px;
+    min-height: 34px;
+  }
+}
+@media (orientation: landscape) {
+  .native-app header > div,
+  .native-app header > div:last-child {
+    flex: 1;
+  }
+  .native-app .stage .scene {
+    min-width: 0;
+  }
+  .native-app :is(.paper, .stage, .gallery) .scene {
+    container-type: size;
+  }
+  .native-app :is(.paper, .stage, .gallery) .scene .bubble {
+    top: 18%;
+    left: auto;
+    right: calc(50% + var(--head));
+    max-width: min(210px, 50% - var(--head) - 6px);
+    translate: 0 -30%;
+    transform-origin: right 30%;
+  }
+  .native-app :is(.paper, .stage, .gallery) .scene .bubble::after {
+    right: -8px;
+    left: auto;
+    top: 30%;
+    transform: translateY(-30%) rotate(45deg);
+  }
+  .native-app .room-choices button {
+    word-break: keep-all;
+    padding-inline: 1px;
+  }
+  .native-app .room-tools {
+    max-width: 100%;
+    overflow-x: auto;
+    justify-content: safe center;
+    overflow-y: hidden;
+  }
+  .native-app .room-tools > * {
+    flex-shrink: 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  .native-app :is(.paper, .stage, .gallery) .scene .bubble {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  .native-app .closet nav button {
+    font-size: 12px;
+  }
+  .native-app .room-choices button {
+    font-size: 12px;
+  }
+  .native-app .room-tray nav button {
+    padding-inline: 2px;
+  }
+  .native-app .cover h1 {
+    font-size: 23px;
+  }
+}
+@media (orientation: landscape) {
+  .native-app .stage article button[data-act] {
+    grid-column: auto;
+  }
+  .native-app .gallery .scene {
+    max-width: min(100%, 76dvh);
+  }
+  .native-app .album ~ output:not(:empty) {
+    left: 10px;
+    bottom: 10px;
+    transform: none;
+    padding: 10px;
+    font-size: 14px;
+    max-width: 30vw;
+  }
+}

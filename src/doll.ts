@@ -6,6 +6,7 @@ import {
   firstHat,
   firstLongSkirt,
   firstSeasonal,
+  firstPants,
   hasCuffs,
   isHat,
   type Page,
@@ -219,20 +220,38 @@ const features = [
   ],
 ];
 function expression(a: number, portrait: number, face: number) {
-  if (!face || !faces[face]) return "";
-  const id = "portrait" + serial++;
+  const rest = face === -1;
+  if (rest) face = 1;
+  if (!faces[face]) return "";
   const [cx, eye, width] = features[a][portrait];
   const cy = portraitY(a, portrait, eye);
+  const position = `translate(${cx} ${cy}) scale(${width / 60} 1)`;
+  const eyes = rest || face === 4 ? "" :
+    `<g data-eyes="${face}" data-tone="${a}" transform="${position}" pointer-events="none" aria-hidden="true"/>`;
+  if (!face) return eyes;
+  const id = "portrait" + serial++;
   const sprite = (faces.length - 1) * a + face - 1;
   // Preserve the painted proportions even when a fringe sits low.
   const h = (width * 368) / 300;
   // Feather the cheeks while preserving the original fringe, brows and jaw.
-  return `<g class="expression" transform="translate(${cx} ${cy}) scale(${width / 60} 1)">
+  return `<g class="expression" transform="${position}">
   <defs><filter id="${id}soft"><feGaussianBlur stdDeviation="1.45"/></filter>
   <mask id="${id}" maskUnits="userSpaceOnUse" x="-34" y="-16" width="68" height="48" style="mask-type:alpha">
-  <path fill="white" filter="url(#${id}soft)" d="M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z"/>
+  <path fill="white" filter="url(#${id}soft)" d="${rest ? "M-28 -8 Q-17 -15 -5 -8 Q0 -5 5 -8 Q17 -15 28 -8 L28 6 Q25 11 16 13 L12 22 Q0 26 -12 22 L-16 13 Q-25 11 -28 6Z" : `M-28 -6 Q-18 -12 -6 -8 Q0 -6 6 -8 Q18 -12 28 -6 L28 5 Q26 11 16 13 L12 ${111 - cy} Q0 ${114 - cy} -12 ${111 - cy} L-16 13 Q-26 11 -28 5Z`}"/>
   </mask></defs>
-  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}</g></g>`;
+  <g mask="url(#${id})">${image("face" + sprite, -30, -h * 0.525, 60, h)}${rest ? sleepingEyes(id, a) : ""}</g></g>${eyes}`;
+}
+
+function sleepingEyes(id: string, tan: number) {
+  // A separate, relaxed eyelid with tapered lashes on each side of the nose.
+  const lid = `<ellipse cx="16" cy=".4" rx="15.5" ry="11.5" fill="url(#${id}lid)"/>
+    <path d="M6 1Q14 -5 23 0Q15 -3.8 6 1" fill="#853333" opacity=".33"/>
+    <path d="M6 2Q15 6.6 24 .2Q23.2 1.7 22.4 2.2Q24 2 25.4 1Q24.4 2.5 21.7 3.2C17 6.6 9.5 6.4 6 2Z" fill="#49202a"/>
+    <path d="M18 4Q20 4.4 22.6 3.8M16 4.8Q18.2 5.9 20.3 5.3M13.8 5.2L16.3 6.3" fill="none" stroke="#5c2b2f" stroke-width=".55" stroke-linecap="round"/>`;
+  return `<g class="sleeping-eyes"><defs><radialGradient id="${id}lid">
+    <stop stop-color="${tan ? "#d59171" : "#f9cfc4"}"/><stop offset=".69" stop-color="${tan ? "#db9878" : "#fbd9d1"}"/>
+    <stop offset="1" stop-color="${tan ? "#da9476" : "#ffe0d4"}" stop-opacity="0"/>
+   </radialGradient></defs>${lid}<g transform="scale(-1 1)">${lid}</g></g>`;
 }
 // Front locks follow one shoulder. The neck and collar cover the back layer.
 function everydayHead(a: number, b: number, e: number, face: number) {
@@ -400,7 +419,91 @@ const seasonalFits: Record<number, number[]> = {
   60: [103, 81, 146, 183, 203],
   61: [102, 85, 143, 188, 207],
 };
+// Measured in each 768px-tall cutout: width, neck centre/top, bent and
+// hanging cuffs, left/right ankle centres, hem, shoulder seam (doll space).
+const trouserHem = 444;
+const trouserFits = [
+  [353, 185, 23, 158, 237, 297, 336, 102, 250, 741, 141],
+  [320, 161, 19, 132, 236, 271, 335, 81, 218, 740, 141],
+  [351, 170, 19, 142, 237, 284, 335, 90, 228, 742, 141],
+  [353, 186, 18, 160, 235, 299, 335, 104, 247, 751, 141],
+  [320, 159, 18, 134, 236, 276, 335, 71, 214, 752, 139],
+  [351, 170, 20, 141, 236, 287, 335, 84, 237, 752, 141],
+  [353, 201, 26, 169, 245, 316, 360, 103, 244, 751, 144],
+  [320, 164, 26, 128, 244, 280, 360, 63, 198, 735, 143],
+  [351, 169, 25, 143, 244, 277, 360, 77, 222, 751, 143],
+  [353, 200, 14, 169, 236, 316, 353, 96, 235, 746, 144],
+  [320, 160, 14, 132, 235, 276, 350, 75, 199, 737, 145],
+  [351, 167, 15, 138, 236, 285, 353, 80, 222, 750, 144],
+];
+function trouserFit(n: number) {
+  const [w, neck, top, bx, by, hx, hy, left, right, bottom] =
+    trouserFits[n - firstPants];
+  const sx = 0.53;
+  const sy = (trouserHem - 124) / (bottom - top);
+  const px = (u: number) => 160 + (u - neck) * sx;
+  const py = (v: number) => 124 + (v - top) * sy;
+  return {
+    dress: image("d" + n, px(0), py(0), w * sx, 768 * sy),
+    x: px(bx),
+    y: py(by),
+    dx: px(hx),
+    dy: py(hy),
+    hem: trouserHem,
+    ankles: [px(left), px(right)],
+  };
+}
+
+// The original shoe sprites include the legs. Reveal just the feet and
+// align them independently so no knee or sock appears between the pants.
+function trouserShoes(
+  id: string,
+  n: number,
+  ankles: number[],
+  sitting: boolean,
+) {
+  const [left, right] = [
+    [117, 171],
+    [116, 173],
+    [117, 176],
+    [118, 172],
+    [115, 177],
+    [116, 171],
+    [117, 171],
+    [117, 171],
+    [120, 176],
+    [118, 172],
+    [120, 174],
+    [121, 172],
+    [118, 173],
+    [121, 173],
+    [119, 172],
+    [122, 173],
+    [128, 173],
+    [127, 174],
+    [127, 174],
+    [128, 177],
+    [128, 176],
+    [129, 177],
+  ][n];
+  const split = n >= 20 ? 158.5 : n >= 16 ? 156.5 : 153;
+  const foot = (i: number, origin: number, edge: number) => {
+    const x = ankles[i] - origin - (sitting ? 12 : 0);
+    const y = sitting ? -62 : 0;
+    // Hide the top corners of fur-lined boots inside narrow ribbed hems.
+    const toe = i ? 1 : -1;
+    const top = origin + toe * 10;
+    return `<g transform="translate(${x} ${y})">${clipped(
+      id + "foot" + i,
+      `M${top} 435h${-toe * 20}V441Q${origin - toe * 18} 443 153 450V460L${split} 470V500H${edge}V450Q${top} 444 ${top} 441Z`,
+      `<use href="#${id}pair"/>`,
+    )}</g>`;
+  };
+  return `<defs><g id="${id}pair">${shoes(n, trouserHem)}</g></defs>${foot(0, left, 0)}${foot(1, right, 320)}`;
+}
+
 function clothing(n: number) {
+  if (n >= firstPants) return trouserFit(n);
   if (!hasCuffs(n)) {
     const { dx, dy } = sleeveFit(n);
     return {
@@ -554,12 +657,16 @@ function grip(
       `<use href="#${id}" transform="${transform}"/>`,
     );
   };
+  // A long sleeve supplies the upper arm. Cut the microphone painting
+  // in its own coordinates, before wrist rotation. A cuff clip alone
+  // leaves a crescent of the arm in the space reserved for the prop.
+  const cuffedMic = mic && !!clip;
   let drawing = sprite;
   if (delta) {
     const steps = 10;
     drawing =
       `<defs><g id="${id}">${sprite}</g></defs>` +
-      (mic
+      (mic && !cuffedMic
         ? clipped(
             id + "arm",
             `M0 0H${split}V${pivot + 0.15}H0Z`,
@@ -575,6 +682,14 @@ function grip(
         ),
       ).join("") +
       band(len, 110, delta, 1 + delta);
+  } else if (cuffedMic) {
+    // Same split as the resize bands. Keep the whole hand below the
+    // pivot and the microphone to the right of the transparent gap.
+    drawing = clipped(
+      id + "gripOnly",
+      `M0 ${pivot}H${split}V0H320V500H0Z`,
+      sprite,
+    );
   }
   // Pivot the entire grasp at the cuff, keeping the hand and prop together.
   if (side === "bent") {
@@ -604,13 +719,17 @@ function hands(
     held.down === undefined
       ? image("arm" + (tan * 2 + 1), 196.5, 194.5, 39, 115, "none", r)
       : grip(held, "down", tan, 224, 283, r);
-  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 L${x - 14} 140 H260 V330 H${x - 10}Z`;
+  // The open-hand sprite also contains an entire upper arm. Stop at
+  // the wrist instead of cutting diagonally across the shoulder. Allow
+  // extra space above the cuff only when the hand is carrying a prop.
+  const limit = held.bent === undefined ? "" : `L${x - 14} 140`;
+  const left = `M${x - 6.7} ${y + 5.4} q2 -8 11 -12 l5 -6 ${limit} H260 V330 H${x - 10}Z`;
   const right = "M160 283H215Q223 277.5 234 281.5H310V424H160Z";
   return `<defs><clipPath id="${l}"><path d="${left}"/></clipPath><clipPath id="${r}"><path d="${right}"/></clipPath></defs><g class="hands">${bent}<g transform="translate(${dx - 224} ${dy - 283})">${hanging}</g></g>`;
 }
 function neckline(id: string, n: number) {
   if (!hasCuffs(n)) return "";
-  if (n === 59 || n === 60)
+  if (n === 59 || n === 60 || n === 62 || n === 65 || n === 73)
     return `<path d="M149 121L148 130Q160 139 172 130L171 121Z" fill="url(#${id}throat)"/>`;
   const edge = [
     "M149 123L148 128Q150 134 160 140Q170 134 171 128L171 123",
@@ -792,6 +911,81 @@ export function backdrop(bg: number) {
   const [r, g, b] = light[bg];
   return `rgba(${r},${g},${b},${bg === 12 ? 0.025 : 0.045})`;
 }
+// The upper body stays upright. The lap projects to the side, rounds
+// over the knees, and hangs back towards the ankles on long skirts.
+function foldedSkirt(id: string, clothes: string, hem: number, maxi: boolean) {
+  const end = maxi ? hem : Math.max(hem, 325);
+  const folds = [
+    [0, 0, 0],
+    [221, 221, 0],
+    [244, 240, -7],
+    [maxi ? 289 : 280, 261, -32],
+    [maxi ? 302 : 294, 268, -37],
+    [maxi ? 315 : 311, 277, -39],
+    [end, maxi ? 382 : 292, maxi ? -12 : -35],
+    [end + 45, maxi ? 418 : 318, maxi ? -3 : -28],
+  ];
+  const stripes = folds
+    .slice(1)
+    .map(([sy, y, x], i) => {
+      const [start, top, left] = folds[i];
+      const transform = `translate(${left} ${top}) matrix(1 0 ${(x - left) / (sy - start)} ${(y - top) / (sy - start)} 0 0) translate(0 ${-start})`;
+      return clipped(
+        id + "fold" + i,
+        `M0 ${top - 0.7}H320V${y + 0.7}H0Z`,
+        `<use href="#${id}fabric" transform="${transform}"/>`,
+      );
+    })
+    .join("");
+  return `<defs><g id="${id}fabric">${clothes}</g>
+   <radialGradient id="${id}kneecap">
+     <stop stop-color="#fffbea" stop-opacity=".48"/>
+     <stop offset="1" stop-color="#fffcea" stop-opacity="0"/>
+   </radialGradient>
+   <radialGradient id="${id}crease">
+     <stop stop-color="#361735" stop-opacity=".36"/>
+     <stop offset="1" stop-color="#361735" stop-opacity="0"/>
+   </radialGradient>
+ </defs>${stripes}
+ <ellipse cx="146" cy="244" rx="45" ry="11" fill="url(#${id}crease)" transform="rotate(7 146 244)"/>
+ ${[102, 136]
+   .map(
+     (x, i) => `<g transform="translate(${x} ${266 + i * 3}) rotate(6)">
+ <ellipse rx="27" ry="16" fill="url(#${id}kneecap)"/>
+ <ellipse cy="14" rx="24" ry="7" fill="url(#${id}crease)"/></g>`,
+   )
+   .join("")}`;
+}
+// Keep the hanging cuff and both hands out of the folds at the knees.
+// The diagonal follows the inside seam of the right sleeve to its opening.
+function seatedTrousers(id: string, n: number, base: string, hands: string) {
+  // Trace where the sleeve crosses the hip. Loose windbreakers and
+  // narrow buttoned cuffs meet the trouser seam at different angles.
+  const seam = [
+    "M192 218 Q203 236 208 267L209 271",
+    "M189 218 Q202 235 210 268L211 271",
+    "M194 218 Q204 238 209 270",
+    "M193 218 Q203 236 207 270",
+    "M192 218 Q205 236 209 270",
+    "M191 218 Q204 236 210 270",
+    "M194 218 Q207 241 209 280",
+    "M189 218 Q203 239 207 281",
+    "M191 218 Q202 240 205 280",
+    "M192 218 Q204 239 209 280",
+    "M195 218 Q209 241 211 280",
+    "M193 218 Q207 239 211 280",
+  ][n - firstPants];
+  const fabric = `<use href="#${id}flat"/>`;
+  const lap = clipped(id + "lap", seam + "l19 35H320V500H0V0H320V218Z", fabric);
+  const sleeve = clipped(id + "sleeve", seam + "H320V217Z", fabric);
+  return (
+    `<defs><g id="${id}flat">${base}</g></defs>` +
+    foldedSkirt(id, lap, trouserHem, true) +
+    sleeve +
+    hands
+  );
+}
+
 export function art(
   items: number[],
   part = -1,
@@ -800,6 +994,7 @@ export function art(
   held: Held = {},
   face = 0,
   worn: Worn = {},
+  sitting = false,
 ) {
   const [a, b, n, d, e, p] = items;
   const svg = (box: string, s: string) =>
@@ -821,7 +1016,7 @@ export function art(
   }
   if (part === 2)
     return svg(
-      n >= firstLongSkirt && n < firstSeasonal
+      n >= firstPants || (n >= firstLongSkirt && n < firstSeasonal)
         ? "53 118 214 344"
         : stage
           ? "65 118 190 242"
@@ -861,8 +1056,8 @@ export function art(
   const hair = head(a, b, e, face, held.bent !== undefined);
   const align = (part: string) =>
     part ? `<g transform="translate(0 ${headDrop})">${part}</g>` : "";
-  // Carry the raised grip in front of long curls while keeping its motion
-  // attached to the sleeve. The open hand stays underneath the hair.
+  const trousers = "ankles" in fit;
+  const maxi = n >= firstLongSkirt && n < firstSeasonal;
   const bag = bagLayers(worn.bag, n);
   const layers = stage
     ? {
@@ -873,18 +1068,36 @@ export function art(
   const carry = held.bent !== undefined;
 
   const glasses = spectacles(a, isHat(e) ? 16 + e - firstHat : b, worn.glasses);
-  const outfit = `<g class="gown">${layers.base}${carry ? "" : layers.front}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+  const clothes = layers.base + (carry ? "" : layers.front);
+  const feet = trousers ? trouserShoes(id, d, fit.ankles, sitting) : "";
+  const dressed = !sitting
+    ? clothes
+    : trousers
+      ? seatedTrousers(id, n, layers.base, carry ? "" : layers.front)
+      : foldedSkirt(id, clothes, hem, maxi);
+  const outfit = `<g class="gown">${feet}${dressed}</g>${align(hair.front + glasses)}${carry ? `<g class="carried">${layers.front}</g>` : ""}`;
+  const legs = trousers
+    ? ""
+    : sitting
+      ? clipped(
+          id + "knees",
+          "M0 255H320V480H0Z",
+          `<g transform="translate(119 291) rotate(-18) scale(1.12 .88) translate(-154 -330)">${shoes(d, maxi ? 428 : 324)}</g>`,
+        )
+      : shoes(d, hem);
   const figure =
-    `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
-      <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>` +
-    shoes(d, hem) +
+    (sitting
+      ? ""
+      : `<radialGradient id="${id}ground"><stop stop-color="#51294d" stop-opacity=".34"/><stop offset="1" stop-color="#51294d" stop-opacity="0"/></radialGradient>
+      <g fill="url(#${id}ground)"><ellipse cx="150" cy="482" rx="75" ry="11"/><ellipse cx="127" cy="483" rx="32" ry="5"/><ellipse cx="180" cy="483" rx="22" ry="5"/></g>`) +
+    legs +
     `<g class="breathe">${bag.back}${align(hair.back)}${neck}${outfit}</g>${pet}` +
     overlays;
   return svg("0 0 320 500", bg === undefined ? figure : lighting(bg, figure));
 }
 
 // The finished page and PNG use the very same drawing, including decal order.
-export function illustration(page: Page) {
+export function illustration(page: Page, sitting = false) {
   const overlays = page.stickers
     .map((s) => {
       const shape = stickerGraphic(s);
@@ -899,6 +1112,7 @@ export function illustration(page: Page) {
     page.held,
     page.face,
     page.worn,
+    sitting,
   );
 }
 
@@ -961,13 +1175,14 @@ function bagLayers(n: number | undefined, outfit: number) {
   const buckle = `<rect x="-5.8" y="-2.6" width="11.6" height="5.2" rx="1" fill="none" stroke="#7c452b" stroke-width="2.1"/><rect x="-5.8" y="-2.6" width="11.6" height="5.2" rx="1" fill="none" stroke="#ffe19a" stroke-width="1.45"/>`;
   const short = !hasCuffs(outfit);
   // Painted shoulder seam at x=124 / x=196 on each dress (in doll units).
-  const y = [
-    127, 127, 127, 127, 139, 126, 127, 125, 125, 126, 125, 125, 125, 125, 125,
-    125, 124, 125, 125, 125, 141, 140, 140, 141, 142, 141, 144, 140, 128, 140,
-    139, 136, 140, 141, 140, 141, 140, 141, 141, 142, 140, 139, 141, 134, 127,
-    127, 127, 127, 127, 126, 136, 141, 142, 135, 143, 142, 149, 146, 147, 132,
-    144, 146,
-  ][outfit];
+  const y =
+    [
+      127, 127, 127, 127, 139, 126, 127, 125, 125, 126, 125, 125, 125, 125, 125,
+      125, 124, 125, 125, 125, 141, 140, 140, 141, 142, 141, 144, 140, 128, 140,
+      139, 136, 140, 141, 140, 141, 140, 141, 141, 142, 140, 139, 141, 134, 127,
+      127, 127, 127, 127, 126, 136, 141, 142, 135, 143, 142, 149, 146, 147, 132,
+      144, 146,
+    ][outfit] ?? trouserFits[outfit - firstPants][10];
   const seam = outfit === 4 ? 129 : 124;
   const start = seam + 4;
 
@@ -993,12 +1208,13 @@ function bagLayers(n: number | undefined, outfit: number) {
   // At x=110 the returning strap meets the bottom of the painted sleeve.
   const exit = short
     ? 225
-    : [
+    : ([
         232, 224, 226, 235, 236, 229, 235, 232, 229, 231, 227, 229, 217, 219,
         217, 213, 215, 216, 236, 241, 237, 235, 238, 237, 0, 0, 0, 0, 0, 0, 235,
         233, 234, 235, 233, 233, 235, 229, 232, 237, 235, 231,
-      ][outfit - 20];
-  const fold = outfit >= 32 && outfit < 38 ? 177 : 191;
+      ][outfit - 20] ?? 219);
+  const fold =
+    outfit >= firstPants || (outfit >= 32 && outfit < 38) ? 177 : 191;
   const near = `M${seam - 3} ${y + 2} Q${start + 4} ${y - 6} ${start + 2} ${y + 13}`;
   const front = short
     ? strap(near + ` Q126 175 110 203 Q101 221 ${inner} ${ringY}`, 4.8)
