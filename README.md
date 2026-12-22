@@ -31,3 +31,14 @@ npm run preview
 ```
 
 개발 경로는 /shw/입니다. 빌드 후 stamp.mjs가 정적 파일의 해시와 캐시 목록을 dist/sw.js에 넣습니다. 작업 브랜치에서 PR을 만들고 CI 통과 후 main에 머지하면 GitHub Actions가 GitHub Pages로 배포합니다.
+
+## 스토어 앱
+
+같은 게임을 구글 플레이용 안드로이드 앱으로도 만듭니다. 웹 화면을 Capacitor로 앱에 담는 구조이고, 안드로이드 프로젝트는 `android/`에 있습니다.
+
+```sh
+npm run build:app      # 앱용 화면 묶음(dist-app)
+npm run android:sync   # 묶음을 android/에 복사 (Node.js 24 필요)
+```
+
+GitHub Actions의 Android 워크플로가 시험용 APK와 스토어 제출용 AAB를 만듭니다. 출시 순서와 직접 준비할 것은 [docs/store.md](docs/store.md)에 있습니다.

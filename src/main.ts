@@ -70,6 +70,7 @@ import { animateBook, weather } from "./motion";
 import { place, fitHead, unpack, settleSticker, stickerSize } from "./stickers";
 import { art, handBox, stickerGraphic, illustration, backdrop } from "./doll";
 import { install, update, installed } from "./pwa";
+import { isApp } from "./platform";
 import { createSpeaker, type Cue } from "./dialogue";
 import { mountBubble } from "./bubble";
 import { mountBgm } from "./bgm";
@@ -83,6 +84,7 @@ function toast(msg: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (out.textContent = ""), 4000);
 }
+if (isApp) void import("./native").then((m) => m.mountBackButton(dialog));
 const audio = mountBgm();
 const bubble = mountBubble();
 const voice = mountVoice(audio);
@@ -179,7 +181,7 @@ ${btn("new", "새로 꾸미기", "plus", book.draft ? "" : "primary")}
 ${btn("room", "방 꾸미기", "armchair", "soft")}
 ${btn("album", "내 작품집 · " + book.pages.length, "book-open")}
 ${btn("cover", "표지 꾸미기", "palette", "soft")}
-<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer></article></section>`;
+${isApp ? "" : `<footer>${btn("install", installed ? "설치됨" : "앱으로 설치", "download", "link")}${btn("update", "업데이트", "refresh-cw", "link")}</footer>`}</article></section>`;
 }
 function themes() {
   return (
@@ -999,6 +1001,11 @@ async function download() {
         ),
       ),
   );
+  if (isApp) {
+    const { savePhoto } = await import("./photo");
+    toast(await savePhoto(canvas.toDataURL(), page.title));
+    return;
+  }
   const link = document.createElement("a");
   link.download = page.title + ".png";
   link.href = canvas.toDataURL();

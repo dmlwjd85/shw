@@ -9,3 +9,5 @@
 - `main`에 머지되면 GitHub Actions가 GitHub Pages로 자동 배포합니다. 배포를 위해 따로 명령을 실행하지 않습니다.
 - 배포 주소: https://dmlwjd85.github.io/shw/
 - 사이트 `base`는 `/shw/`입니다. 자산 경로와 링크를 이 기준으로 유지합니다.
+- 스토어 앱은 같은 코드를 `npm run build:app`(`base` `./`, 출력 `dist-app`)으로 빌드해 `android/`의 Capacitor 프로젝트에 담습니다. 앱에서만 달라지는 동작은 `src/platform.ts`의 `isApp`으로 가릅니다. 자세한 내용은 `docs/store.md`.
+- 스토어 제출, 서명 키, 결제는 저장소 주인이 직접 합니다. 키와 비밀번호를 저장소에 넣지 않습니다.
