@@ -22,23 +22,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install
-        run: npm ci
-
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
-
-      - name: Check GitHub Pages base path
-        run: grep -q '/shw/' dist/index.html
+      # GitHub Pages에는 게임 빌드 대신 앱 출시 안내·리다이렉트 페이지만 올린다.
+      # 앱 원본과 npm run build 산출물(dist)은 이 워크플로에서 사용하지 않는다.
+      - name: Check redirect pages
+        run: |
+          test -f pages-redirect/index.html
+          test -f pages-redirect/404.html
+          grep -q 'https://bichum.net/apps/' pages-redirect/index.html
+          grep -q 'https://bichum.net/apps/' pages-redirect/404.html
+          grep -q '별빛 옷장' pages-redirect/index.html
+          grep -q '별빛 옷장' pages-redirect/404.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
@@ -46,7 +39,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: pages-redirect
 
   deploy:
     needs: build
