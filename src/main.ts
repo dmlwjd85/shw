@@ -723,6 +723,7 @@ app.addEventListener("click", async (e) => {
     case "finish":
       draft();
       go("finish");
+      globalThis.dispatchEvent?.(new Event("bichum:finish"));
       return say({ type: "finish" });
     case "edit":
       return go("edit");
