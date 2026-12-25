@@ -1,0 +1,158 @@
+name: Android
+
+# 구글 플레이용 안드로이드 앱을 만든다.
+# - PR에서 앱 구조가 바뀌면 빌드가 되는지 확인하고 시험용 APK와 미서명 AAB를 남긴다.
+# - Actions 탭에서 직접 실행하면 시험용 APK와, 업로드 키가 등록돼 있을 때 스토어 제출용 AAB를 만든다.
+on:
+  pull_request:
+    paths:
+      - android/**
+      - src/**
+      - .github/scripts/smoke.sh
+      - .github/scripts/check-bundle.sh
+      - capacitor.config.json
+      - package.json
+      - package-lock.json
+      - vite.config.ts
+      - .github/workflows/android.yml
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 스토어에 보이는 버전 이름
+        default: 1.0.0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.SHW_KEYSTORE_BASE64 != '' }}
+      GRADLE_ARGS: >-
+        -PshwVersionCode=${{ github.run_number }}
+        -PshwVersionName=${{ inputs.version_name || '1.0.0' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Capacitor 9 명령은 Node.js 24가 필요하다.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install
+        run: npm ci
+
+      - name: Build preview with local pack selection
+        run: |
+          VITE_PACK_PREVIEW=1 npm run build:app
+          test ! -f dist-app/play-products.json
+
+      - name: Copy the bundle into the Android project
+        run: npx cap sync android
+
+      - name: Build test APK
+        working-directory: android
+        run: ./gradlew assembleDebug $GRADLE_ARGS
+
+      - name: Check preview assets and signature
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify "$apk"
+          python3 - "$apk" <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          import sys
+          with ZipFile(sys.argv[1]) as apk:
+              assert apk.testzip() is None
+              files = list(Path('dist-app').rglob('*'))
+              for path in files:
+                  if path.is_file():
+                      assert apk.read("assets/public/" + str(path.relative_to("dist-app"))) == path.read_bytes(), path
+              print(f"Checked {len(files)} bundled entries")
+          PY
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: shw-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Rebuild without the preview selector
+        run: |
+          npm run android:sync
+          ! grep -r -F 'shw.preview.packs' dist-app/assets/*.js
+
+      - name: Restore upload key
+        if: env.HAS_KEYSTORE == 'true' && github.event_name == 'workflow_dispatch'
+        env:
+          SHW_KEYSTORE_BASE64: ${{ secrets.SHW_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$SHW_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "SHW_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      # PR에서는 업로드 키를 쓰지 않고 미서명 AAB를 만든다.
+      - name: Build release bundle
+        working-directory: android
+        env:
+          SHW_KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.SHW_KEYSTORE_PASSWORD || '' }}
+          SHW_KEY_ALIAS: ${{ github.event_name == 'workflow_dispatch' && secrets.SHW_KEY_ALIAS || '' }}
+          SHW_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.SHW_KEY_PASSWORD || '' }}
+        run: ./gradlew bundleRelease $GRADLE_ARGS
+
+      - name: Validate AAB, package name and Play products
+        run: bash .github/scripts/check-bundle.sh
+
+      - name: Upload Android App Bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.SHW_KEYSTORE_FILE != '' && 'shw-play-aab' || 'shw-unsigned-aab' }}
+          path: output/
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: shw-test-apk
+          path: apk
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check preview on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          script: bash .github/scripts/smoke.sh
+      - name: Upload emulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shw-smoke
+          path: smoke
+          if-no-files-found: ignore

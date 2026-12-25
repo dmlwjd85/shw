@@ -271,10 +271,30 @@ export const boots = [
   "체리 방한 부츠",
   "분홍 방한 부츠",
 ];
+// These sets follow all four seasons in saved pages, even though the
+// wardrobe groups them next to the long skirts.
+export const firstPants =
+  firstSeasonal + seasons.flatMap((s) => s.outfits).length;
+export const pants = [
+  "체리 자수 와이드진",
+  "곰돌이 카고 팬츠",
+  "라일락 데님 멜빵바지",
+  "네이비 줄무늬 슬랙스",
+  "복숭아 리본 조거",
+  "데이지 코듀로이 팬츠",
+];
+export const tracksuits = [
+  "체리 레드 트랙 세트",
+  "스카이 바람막이 조거",
+  "핑크 벨벳 부츠컷",
+  "블랙 골드 트레이닝복",
+  "민트 러닝 세트",
+  "보라빛 댄스 트레이닝복",
+];
 export const counts = [
   2,
   hairNames.length,
-  firstSeasonal + seasons.flatMap((s) => s.outfits).length,
+  firstPants + pants.length + tracksuits.length,
   16 + boots.length,
   32,
   pets.length,
@@ -308,6 +328,8 @@ export const outfitNames = [
   ...looks,
   ...longSkirts,
   ...seasons.flatMap((s) => s.outfits),
+  ...pants,
+  ...tracksuits,
 ];
 // IDs 0–19, 0–7 and 0–15 belong to the original wardrobe and saved books.
 export const collections: {
@@ -324,6 +346,18 @@ export const collections: {
   },
   { name: "드레스", start: 0, count: 20, shoes: [0, 1, 2, 3, 4, 5, 6, 7] },
   { name: "긴치마", start: firstLongSkirt, count: longSkirts.length },
+  {
+    name: "바지",
+    start: firstPants,
+    count: pants.length,
+    shoes: [8, 9, 10, 11, 12, 13, 14],
+  },
+  {
+    name: "트레이닝복",
+    start: firstPants + pants.length,
+    count: tracksuits.length,
+    shoes: [8, 10, 11, 12, 15],
+  },
   ...seasons.map(({ name, outfits, shoes }, index) => ({
     name,
     shoes,

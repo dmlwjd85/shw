@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">별빛 옷장</string>
+    <string name="title_activity_main">별빛 옷장</string>
+    <string name="package_name">com.jjaem.shw</string>
+    <string name="custom_url_scheme">com.jjaem.shw</string>
+</resources>

@@ -64,7 +64,7 @@ it("표정·동물·배경·시간대마다 전용 대사가 있다", () => {
     ).toBeGreaterThanOrEqual(2);
   for (let h = 0; h < 24; h++)
     expect(lines[timeTopic(h)].length).toBeGreaterThan(0);
-  expect(collections.length).toBe(7);
+  expect(collections.length).toBe(9);
 });
 it("모든 상황 신호는 대사를 돌려준다", () => {
   const cues: Cue[] = [

@@ -50,10 +50,10 @@ it("모든 아이템을 한 팩에만 배정하고 기존 번호를 유지한다
     ).toEqual(Array.from({ length: sizes[category] }, (_, i) => i));
     expect(rows.every((i) => i.name?.length > 0)).toBe(true);
   }
-  expect(inventory.filter((i) => i.added)).toHaveLength(12);
-  expect(inventory).toHaveLength(281);
+  expect(inventory.filter((i) => i.added)).toHaveLength(24);
+  expect(inventory).toHaveLength(293);
   expect(itemsIn("free").filter((i) => i.category === "outfit")).toHaveLength(
-    20,
+    32,
   );
 });
 it("무료와 각 팩의 배경과 기본 방을 다른 구매 없이 사용할 수 있다", () => {

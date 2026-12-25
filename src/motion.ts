@@ -1,3 +1,4 @@
+import { startBlink } from "./blink";
 import { precipitation } from "./precipitation";
 // Wind is in local illustration units. Each strand trails the layer above it.
 export class Spring {
@@ -86,7 +87,12 @@ export function animateBook(app: HTMLElement) {
     "canvas[data-precipitation]",
   ))
     scenes.push(precipitation(canvas));
-  if (!scenes.length) return () => {};
+  const blinks = Array.from(
+    app.querySelectorAll<SVGGElement>(
+      "[data-live] [data-eyes], [data-blink] [data-eyes]",
+    ),
+    startBlink,
+  );
   let frame = 0,
     last = performance.now(),
     elapsed = 0;
@@ -99,8 +105,11 @@ export function animateBook(app: HTMLElement) {
     }
     frame = requestAnimationFrame(tick);
   }
-  tick(last);
-  return () => cancelAnimationFrame(frame);
+  if (scenes.length) tick(last);
+  return () => {
+    cancelAnimationFrame(frame);
+    blinks.forEach((stop) => stop());
+  };
 }
 
 // Rain and snow share the animation clock with the doll.

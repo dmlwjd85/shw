@@ -514,6 +514,8 @@ const outfitTopics: Topic[] = [
   "outfit.idol",
   "outfit.dress",
   "outfit.long",
+  "outfit",
+  "outfit",
   "outfit.spring",
   "outfit.summer",
   "outfit.autumn",
@@ -570,7 +572,8 @@ export function topicsFor(cue: Cue): Topic[] {
       return hit ? t(hit[1], "held") : t("held");
     }
     case "outfit":
-      return cue.collection === undefined
+      return cue.collection === undefined ||
+        outfitTopics[cue.collection] === "outfit"
         ? t("outfit")
         : t(outfitTopics[cue.collection] ?? "outfit", "outfit");
     case "shoes":
