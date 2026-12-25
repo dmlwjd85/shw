@@ -721,7 +721,12 @@ app.addEventListener("click", async (e) => {
     case "item":
       return add(i);
     case "finish":
-      draft();
+      // Guests go straight from this screen to registration, before the save button.
+      if ((window as Window & { bichumGuest?: boolean }).bichumGuest) {
+        book.pages = save(book.pages, structuredClone(p));
+        delete book.draft;
+        persist();
+      } else draft();
       go("finish");
       globalThis.dispatchEvent?.(new Event("bichum:finish"));
       return say({ type: "finish" });
