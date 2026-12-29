@@ -591,3 +591,134 @@ main.room {
     align-self: start;
   }
 }
+
+/* The top row in the list corresponds to the last painted object. */
+.studio .room-tray nav button {
+  min-width: 0;
+  gap: 3px;
+  font-size: clamp(14px, 1.38vw, 16px);
+}
+.studio .room-tray nav button:nth-child(2) {
+  flex: 1.22;
+}
+.studio .room-tray nav svg {
+  width: 16px;
+}
+.studio .category3,
+.studio .category4 {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+}
+.studio .order-tools,
+.studio .pose-tools {
+  display: flex;
+  gap: 4px;
+}
+.studio .order-tools button,
+.studio .pose-tools button {
+  flex: 1;
+  min-height: 48px;
+  padding: 3px 0;
+  gap: 3px;
+  font-size: 14px;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.studio .order-tools button {
+  color: var(--pink);
+  background: #fff4f8;
+}
+.studio .order-items {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 6px;
+  padding: 2px 2px 5px;
+}
+.studio .order-items button,
+.studio .category4 .change-look {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 49px;
+  padding: 4px 9px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+.studio .order-items button :is(img, svg.doll) {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  filter: none;
+}
+.studio .order-items button span {
+  text-align: left;
+  flex: 1;
+}
+.studio .order-items button small {
+  color: #91566f;
+}
+.studio :is(.category3, .category4) button[aria-pressed="true"] {
+  background: #fff1f7;
+  box-shadow: inset 0 0 0 2px var(--pink);
+}
+.studio .category4 p,
+.studio .category3 p {
+  font-size: 15px;
+  text-align: center;
+  margin: 4px;
+}
+.studio .pose-tools button {
+  min-height: 65px;
+  font-size: 17px;
+}
+.studio .category4 .change-look {
+  flex: none;
+}
+.studio .room-tools button[data-room="poses"],
+.studio .room-tools button[data-room="order"] {
+  padding-inline: 7px;
+  gap: 3px;
+  background: #ffedf4;
+  color: #8f345e;
+}
+
+@media (max-width: 365px), (max-height: 595px) and (orientation: landscape) {
+  .studio .room-tools button[data-room="poses"] svg,
+  .studio .room-tools button[data-room="order"] svg,
+  .studio .room-tray nav button svg {
+    display: none;
+  }
+  .studio .room-tools button[data-room="poses"],
+  .studio .room-tools button[data-room="order"] {
+    font-size: 14px;
+  }
+  .studio .order-items button {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .studio .order-items button :is(img, svg.doll) {
+    width: 32px;
+    height: 32px;
+  }
+  .studio .order-tools button {
+    font-size: 13px;
+  }
+  .studio .pose-tools button {
+    min-height: 52px;
+    font-size: 15px;
+  }
+  .studio .category4 {
+    gap: 5px;
+  }
+  .studio .category4 p {
+    font-size: 13px;
+    margin: 1px;
+  }
+  .studio .category4 .change-look {
+    min-height: 38px;
+  }
+}

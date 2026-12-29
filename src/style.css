@@ -784,6 +784,9 @@ output:not(:empty) {
 .collections.accessories {
   width: 100%;
 }
+.collections.outfits {
+  gap: 1px;
+}
 .collections.outfits button,
 .collections.accessories button {
   flex: auto;
@@ -1032,4 +1035,38 @@ output:not(:empty) {
 }
 .bgm .voice-toggle:not(.on) {
   color: #9b8a93;
+}
+@media (orientation: portrait) and (max-height: 720px) {
+  main.home,
+  main.edit {
+    min-height: 515px;
+    padding: 6px;
+    gap: 5px;
+  }
+  .cover {
+    gap: 8px;
+    padding: 10px;
+  }
+  .cover .portrait {
+    min-height: 140px;
+    flex: 1;
+    height: auto;
+  }
+  .cover article {
+    flex: none;
+    gap: 5px;
+  }
+  .cover article > button,
+  .cover article footer button {
+    min-height: 36px;
+    padding-block: 2px;
+  }
+  .edit .paper.closet {
+    min-height: 255px;
+  }
+}
+@media (max-width: 355px) {
+  .collections.outfits button {
+    font-size: 12px;
+  }
 }
