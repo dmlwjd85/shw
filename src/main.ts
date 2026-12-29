@@ -1,6 +1,7 @@
 import { mountRoom } from "./playroom";
 import "@fontsource/jua/korean.css";
 import "./style.css";
+import "./landscape.css";
 import {
   createIcons,
   House,
@@ -170,7 +171,8 @@ function scene(page: Page, animate = false) {
           )
           .join("")
       : illustration(page);
-  return `<div class="scene" style="background-image:${bg(page.bg)}">${motionOn ? weather(page.bg) : ""}<div class="canvas" ${animate && motionOn ? "data-live" : ""}>${graphic}</div></div>`;
+  const motion = !motionOn ? "" : animate ? "data-live" : "data-blink";
+  return `<div class="scene" style="background-image:${bg(page.bg)}">${motionOn ? weather(page.bg) : ""}<div class="canvas" ${motion}>${graphic}</div></div>`;
 }
 function cover() {
   return `<section class="cover">${rings}<div class="portrait"><button data-act="stage" class="launch">${icon("music-2")}아이돌 무대</button></div><article><small>나만의 인형 스티커북</small><h1>${title()}${btn("name", "", "pencil", "square", "옷장 이름 변경")}</h1>

@@ -1,0 +1,419 @@
+/* 가로 화면에서 소리 버튼을 옆에 두고 인형과 옷장을 나란히 표시한다. */
+@media (orientation: landscape) {
+  body {
+    --rail: 54px;
+    --pad: clamp(6px, 1.6dvh, 14px);
+    --tap: clamp(38px, 11.7dvh, 48px);
+    padding-right: var(--rail);
+  }
+  body main {
+    width: min(100%, 1460px);
+    height: min(100dvh, 1040px);
+    min-height: 0;
+    padding: var(--pad);
+    gap: var(--pad);
+    border-radius: 0;
+    align-self: center;
+  }
+  body .bgm {
+    width: var(--rail);
+    right: 0;
+    bottom: 50%;
+    translate: 0 50%;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  body .bgm-list {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 220px;
+    max-height: 96dvh;
+    overflow: auto;
+  }
+  body:has(.immersive) .bgm {
+    display: none;
+  }
+  body .cover,
+  body .spread,
+  body .stage {
+    flex-direction: row;
+  }
+  body .cover {
+    justify-content: space-evenly;
+    padding: var(--pad) 3%;
+    gap: 4%;
+  }
+  body .cover .portrait {
+    flex: none;
+    width: min(46%, 74dvh);
+    min-width: 0;
+    height: min(96%, 86dvh);
+    padding-bottom: var(--pad);
+    background-position: 50% 30%;
+  }
+  body .cover article {
+    flex: 1;
+    max-width: min(50%, 460px);
+    gap: clamp(6px, 1.7dvh, 16px);
+  }
+  body .cover h1 {
+    font-size: clamp(24px, 7.8dvh, 60px);
+    margin: 0;
+    line-height: 1.08;
+  }
+  body .cover article > button {
+    width: 100%;
+  }
+  body .cover article button {
+    min-height: var(--tap);
+  }
+  body .cover article > button {
+    font-size: clamp(16px, 4.6dvh, 22px);
+  }
+  body .spread {
+    gap: var(--pad);
+  }
+  body .spread aside {
+    display: none;
+  }
+  body .paper {
+    gap: var(--pad);
+    padding: var(--pad);
+    min-height: 0;
+  }
+  body .paper:first-child {
+    position: relative;
+    flex: 0 1 45%;
+    padding: 4px;
+  }
+  body .paper:first-child footer {
+    position: absolute;
+    flex-direction: column;
+    right: 9px;
+    bottom: 10px;
+    gap: 5px;
+  }
+  body .paper:first-child footer.tools-left {
+    left: 9px;
+    right: auto;
+  }
+  body .paper:first-child button {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    min-width: var(--tap);
+    min-height: var(--tap);
+    border-radius: 14px;
+    background-color: #fffef9ef;
+  }
+  body .paper:first-child .primary {
+    background: var(--pink);
+  }
+  body .closet nav {
+    flex-wrap: nowrap;
+  }
+  body .closet nav button {
+    flex: auto;
+    min-height: var(--tap);
+  }
+  body .grid:not(.pets) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  body .grid.pets:has(> .item:last-child:nth-child(-n + 4)) {
+    --rows: 1;
+  }
+  body .grid.pets:has(> .item:last-child:nth-child(-n + 4)) .item {
+    max-height: 160px;
+    align-self: center;
+  }
+  body .stage {
+    gap: 3%;
+    padding: 0 2%;
+    align-items: center;
+  }
+  body .stage .scene {
+    max-width: 48%;
+    height: 100%;
+  }
+  body .stage article {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(6px, 2dvh, 15px);
+  }
+  body .stage article > button {
+    width: 100%;
+    padding: 6px;
+    font-size: clamp(15px, 1.7vw, 21px);
+    word-break: keep-all;
+  }
+  body .stage h2 {
+    grid-column: 1/-1;
+    text-align: center;
+  }
+  body .gallery .scene {
+    max-width: min(100%, 76dvh);
+    max-height: none;
+  }
+  body .themes nav button {
+    flex-direction: row;
+    white-space: nowrap;
+  }
+  body .landscapes {
+    gap: var(--pad);
+    grid-template-columns: repeat(auto-fit, minmax(20%, 1fr));
+  }
+  body .landscapes span {
+    padding: 6px 10px;
+    font-size: clamp(14px, 1.7vw, 20px);
+  }
+}
+@media (orientation: landscape) and (max-height: 650px) {
+  body
+    main
+    button:not(
+      .item,
+      .fitting,
+      .sticker,
+      .hand-target,
+      .room-choices button,
+      .collections button,
+      .tone0,
+      .tone1
+    ) {
+    min-height: var(--tap);
+  }
+  body header h1 {
+    font-size: clamp(19px, 5.4dvh, 27px);
+  }
+  body header button,
+  body .themes nav button {
+    padding: 4px 9px;
+    font-size: 16px;
+  }
+  body header,
+  body header > div,
+  body nav {
+    gap: 5px;
+  }
+  body .cover small {
+    display: none;
+  }
+  body .cover article > button {
+    padding: 4px 8px;
+  }
+  body .cover .portrait .bubble {
+    font-size: 13px;
+    max-width: 98%;
+    top: 3%;
+  }
+  body .closet {
+    padding: 4px;
+    gap: 4px;
+  }
+  body .closet nav {
+    gap: 3px;
+  }
+  body .closet nav button {
+    font-size: clamp(13px, 1.7vw, 16px);
+    padding: 2px;
+  }
+  body .collections {
+    gap: 1px;
+    padding: 2px;
+  }
+  body .collections button {
+    font-size: clamp(12px, 1.65vw, 16px);
+    min-height: clamp(31px, 9dvh, 38px);
+    padding-block: 2px;
+  }
+  body .grid {
+    gap: 3px;
+  }
+  body .grid.pets {
+    gap: 6px;
+    align-content: center;
+  }
+  body .pets .item {
+    font-size: clamp(11px, 1.62vw, 15px);
+    gap: 1px;
+    padding: 0;
+  }
+  body .item > .lucide-check {
+    width: 20px;
+    height: 20px;
+    right: 0;
+  }
+  body .closet footer,
+  body .closet footer button {
+    font-size: 14px;
+  }
+  body .closet footer {
+    gap: 6px;
+  }
+  body .scene .bubble {
+    font-size: 12px;
+    padding: 5px;
+  }
+  body .stage article > button {
+    flex-direction: column;
+    min-height: 48px;
+    gap: 3px;
+    padding: 5px;
+  }
+  body .stage h2 {
+    font-size: 18px;
+  }
+  body .stage .scene {
+    max-width: 46%;
+  }
+  body .gallery article {
+    gap: 4px;
+  }
+  body .gallery h2 {
+    font-size: 17px;
+  }
+  body .gallery button {
+    font-size: 15px;
+    padding: 3px 8px;
+  }
+  body .album > button {
+    position: absolute;
+    right: calc(var(--rail) + 12px);
+    bottom: 10px;
+    padding: 3px 8px;
+    font-size: 15px;
+  }
+  body .room-tray {
+    width: clamp(220px, 34vw, 325px);
+  }
+  body .room-tools {
+    min-height: var(--tap);
+    gap: 3px;
+  }
+  body .room-tools button {
+    min-width: 32px;
+    font-size: 14px;
+    padding: 3px 5px;
+  }
+  body .room-tools span {
+    gap: 3px;
+    font-size: 14px;
+  }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  body .stage h2 {
+    display: none;
+  }
+  body .cover article {
+    gap: 4px;
+  }
+  body .cover h1 button {
+    min-width: 34px;
+    min-height: 34px;
+  }
+}
+@media (orientation: landscape) {
+  body header > div,
+  body header > div:last-child {
+    flex: 1;
+  }
+  body .stage .scene {
+    min-width: 0;
+  }
+  body :is(.paper, .stage, .gallery) .scene {
+    container-type: size;
+  }
+  body :is(.paper, .stage, .gallery) .scene .bubble {
+    top: 18%;
+    left: auto;
+    right: calc(50% + var(--head));
+    max-width: min(210px, 50% - var(--head) - 6px);
+    translate: 0 -30%;
+    transform-origin: right 30%;
+  }
+  body :is(.paper, .stage, .gallery) .scene .bubble::after {
+    right: -8px;
+    left: auto;
+    top: 30%;
+    transform: translateY(-30%) rotate(45deg);
+  }
+  body .room-choices button {
+    word-break: keep-all;
+    padding-inline: 1px;
+  }
+  body .room-tools {
+    max-width: 100%;
+    overflow-x: auto;
+    justify-content: safe center;
+    overflow-y: hidden;
+  }
+  body .room-tools > * {
+    flex-shrink: 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 720px) {
+  body :is(.paper, .stage, .gallery) .scene .bubble {
+    font-size: 11px;
+    line-height: 1.15;
+  }
+  body .closet nav button {
+    font-size: 12px;
+  }
+  body .room-choices button {
+    font-size: 12px;
+  }
+  body .room-tray nav button {
+    padding-inline: 2px;
+  }
+  body .cover h1 {
+    font-size: 23px;
+  }
+}
+@media (orientation: landscape) {
+  body .stage article button[data-act] {
+    grid-column: auto;
+  }
+  body .album ~ output:not(:empty) {
+    left: 10px;
+    bottom: 10px;
+    transform: none;
+    padding: 10px;
+    font-size: 14px;
+    max-width: 30vw;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  body .cover article footer button {
+    font-size: 14px;
+    padding: 0 4px;
+    min-height: 30px;
+  }
+  body .cover article footer {
+    gap: 6px;
+  }
+  body .cover h1 {
+    font-size: 22px;
+  }
+}
+/* 비춤 상단 메뉴가 공간을 차지하는 작은 화면에서도 이어하기와 옷장을 노출한다. */
+@media (orientation: landscape) and (max-height: 300px) {
+  body .cover {
+    --tap: 31px;
+    padding-block: 2px;
+  }
+  body .cover article > button {
+    min-height: 32px;
+    padding-block: 1px;
+  }
+  body .cover article {
+    overflow-y: auto;
+    justify-content: safe center;
+    max-height: 100%;
+  }
+}
