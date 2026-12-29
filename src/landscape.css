@@ -15,11 +15,11 @@
     border-radius: 0;
     align-self: center;
   }
+  /* 비춤의 전체화면 버튼은 오른쪽 40dvh 지점에 있으므로 그 아래를 사용한다. */
   body .bgm {
     width: var(--rail);
     right: 0;
-    bottom: 50%;
-    translate: 0 50%;
+    bottom: 6px;
     flex-direction: column;
     align-items: center;
     gap: 10px;
@@ -27,10 +27,9 @@
   body .bgm-list {
     position: absolute;
     right: 100%;
-    top: 50%;
-    transform: translateY(-50%);
+    bottom: 0;
     width: 220px;
-    max-height: 96dvh;
+    max-height: calc(100dvh - 12px);
     overflow: auto;
   }
   body:has(.immersive) .bgm {
@@ -415,5 +414,22 @@
     overflow-y: auto;
     justify-content: safe center;
     max-height: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 360px) {
+  body .bgm {
+    gap: 6px;
+  }
+  body .bgm > button {
+    min-height: 40px;
+    width: 40px;
+    min-width: 40px;
+  }
+}
+@media (orientation: landscape) and (max-height: 315px) {
+  body .bgm-toggle {
+    position: absolute;
+    bottom: 60dvh;
   }
 }
